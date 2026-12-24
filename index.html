@@ -353,7 +353,7 @@
       <div class="chip"><div class="k"><svg class="ico-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5v13l4-3.5-8-6M4 11l8-6-4-3.5"/></svg>蓝牙</div><div class="v warn" id="stBle">未连接</div></div>
       <div class="chip"><div class="k"><span id="wifiHdrIco"></span>WiFi</div><div class="v" id="stWifi">--</div></div>
       <div class="chip"><div class="k">API</div><div class="v" id="stApi">--</div></div>
-      <div class="chip"><div class="k">宠物</div><div class="v cy" id="stPet">草帽女孩</div></div>
+      <div class="chip"><div class="k">宠物</div><div class="v cy" id="stPet">小淼淼</div></div>
     </div>
   </div>
 
@@ -380,7 +380,7 @@
     <div class="card">
       <h2>当前显示宠物 <span class="hint" id="customPetInfo">未上传自定义宠物</span></h2>
       <div class="row3">
-        <button id="btnModeBuiltin" class="btn btn-soft btn-sm btn-active" onclick="setPetMode(0)">草帽女孩</button>
+        <button id="btnModeBuiltin" class="btn btn-soft btn-sm btn-active" onclick="setPetMode(0)">小淼淼</button>
         <button id="btnModeCustom" class="btn btn-soft btn-sm" onclick="setPetMode(1)">自定义宠物</button>
         <button class="btn btn-danger btn-sm" onclick="deleteCustomPet()">删除自定义</button>
       </div>
@@ -1068,7 +1068,7 @@ function updateTopChips() {
   else { ap.textContent = '未填'; ap.className = 'v warn'; }
 
   const pt = document.getElementById('stPet');
-  pt.textContent = (devCfg.petMode === 1 && devCfg.hasPet) ? '自定义' : '草帽女孩';
+  pt.textContent = (devCfg.petMode === 1 && devCfg.hasPet) ? '自定义' : '小淼淼';
 }
 
 // ---------- WiFi / Campus WiFi / API / Remote actions ----------
@@ -1313,7 +1313,7 @@ async function toggleMirror() { await sendCtl('mirror', devCfg.mirror ? 0 : 1); 
 async function toggleAuto() { await sendCtl('auto', devCfg.auto ? 0 : 1); }
 async function setPetMode(m) { await sendCtl('pet_mode', m); }
 async function deleteCustomPet() {
-  if (!confirm('确定删除鱼缸中保存的自定义宠物并切回草帽女孩？')) return;
+  if (!confirm('确定删除鱼缸中保存的自定义宠物并切回小淼淼？')) return;
   await sendCtl('pet_del', 1);
 }
 
