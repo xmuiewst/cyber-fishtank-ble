@@ -82,8 +82,23 @@
     border: 1px solid var(--border-soft);
     border-radius: 11px; padding: 6px 7px; text-align: center; min-width: 0;
   }
-  .chip .k { font-size: 10px; color: var(--muted); }
-  .chip .v { font-size: 11.5px; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip .k { font-size: 10px; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 3px; }
+  .chip .v { font-size: 11.5px; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .ico-svg { width: 14px; height: 14px; display: inline-block; vertical-align: middle; flex-shrink: 0; }
+  .chat-log {
+    background: rgba(4, 10, 19, 0.85); border: 1px solid var(--border-soft);
+    border-radius: 12px; padding: 10px; min-height: 70px; max-height: 180px;
+    overflow-y: auto; font-size: 12.5px; line-height: 1.5; margin-bottom: 8px;
+  }
+  .chat-msg { margin-bottom: 6px; }
+  .chat-msg:last-child { margin-bottom: 0; }
+  .chat-msg.me { color: var(--sky); }
+  .chat-msg.pet { color: var(--green); }
+  .chat-mood {
+    display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 999px;
+    background: rgba(255,93,228,0.16); color: var(--magenta); border: 1px solid rgba(255,93,228,0.4);
+    margin-right: 4px;
+  }
   .ok { color: var(--green); }
   .warn { color: var(--amber); }
   .bad { color: var(--red); }
@@ -335,8 +350,8 @@
     </div>
 
     <div class="status-strip">
-      <div class="chip"><div class="k">蓝牙</div><div class="v warn" id="stBle">未连接</div></div>
-      <div class="chip"><div class="k">WiFi</div><div class="v" id="stWifi">--</div></div>
+      <div class="chip"><div class="k"><svg class="ico-svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5v13l4-3.5-8-6M4 11l8-6-4-3.5"/></svg>蓝牙</div><div class="v warn" id="stBle">未连接</div></div>
+      <div class="chip"><div class="k"><span id="wifiHdrIco"></span>WiFi</div><div class="v" id="stWifi">--</div></div>
       <div class="chip"><div class="k">API</div><div class="v" id="stApi">--</div></div>
       <div class="chip"><div class="k">宠物</div><div class="v cy" id="stPet">草帽女孩</div></div>
     </div>
@@ -588,6 +603,17 @@
       <div id="apiResult" class="result-box"></div>
       <div class="hint-note">安全提示：板子回传状态时只返回脱敏后的 Key（如 <code>sk-****1a2b</code>）；留空 API Key 点击保存可只修改 URL/模型而不覆盖现有 Key。</div>
     </div>
+
+    <div class="card">
+      <h2>直接和鱼缸对话 <span class="hint">ESP32 直连 DeepSeek</span></h2>
+      <div id="directChatLog" class="chat-log">
+        <div class="chat-msg" style="color:var(--muted);">连接蓝牙且配好 WiFi + API Key 后，可以直接在这里给鱼缸发消息，草帽女孩会边回应边做表情动作～</div>
+      </div>
+      <div class="row2" style="grid-template-columns: 1fr auto;">
+        <input id="chatInput" type="text" placeholder="例如：今天厦门冷不冷？跟我打个招呼吧" onkeydown="if(event.key==='Enter')sendDirectChat()">
+        <button id="btnSendChat" class="btn btn-primary" style="width:auto; padding:0 18px;" onclick="sendDirectChat()">发送</button>
+      </div>
+    </div>
   </section>
 
   <!-- TAB 4: REMOTE CONTROL -->
@@ -601,7 +627,10 @@
         <button class="btn btn-soft btn-sm page-btn" data-p="3" onclick="sendCtl('page',3)">时钟天气</button>
       </div>
       <div style="height:10px;"></div>
-      <button class="btn btn-magenta" onclick="sendCtl('pet',1)">💖 摸头互动（跳跃 + 冒爱心）</button>
+      <div class="row2">
+        <button class="btn btn-magenta" onclick="sendCtl('pet',1)">💖 摸头互动</button>
+        <button class="btn btn-primary" onclick="sendCtl('voice',1)">🎙️ 唤醒电脑语音</button>
+      </div>
     </div>
 
     <div class="card">
@@ -688,6 +717,35 @@ if (!navigator.bluetooth) {
   document.getElementById('compatBanner').style.display = 'block';
 }
 drawEmptyPreview();
+updateWifiHdrIcon(0, false);
+
+function rssiToBars(rssi, connected) {
+  if (!connected) return 0;
+  if (rssi >= -55) return 4;
+  if (rssi >= -67) return 3;
+  if (rssi >= -78) return 2;
+  return 1;
+}
+
+function wifiSvg(bars, onCol = '#3dffad', offCol = 'rgba(143,176,204,0.28)') {
+  const c1 = bars >= 1 ? onCol : offCol;
+  const c2 = bars >= 2 ? onCol : offCol;
+  const c3 = bars >= 3 ? onCol : offCol;
+  const c4 = bars >= 4 ? onCol : offCol;
+  return `<svg class="ico-svg" viewBox="0 0 20 16" fill="none" stroke-linecap="round">` +
+    `<path d="M2 5.2a11.5 11.5 0 0 1 16 0" stroke="${c4}" stroke-width="1.8"/>` +
+    `<path d="M4.7 8a7.8 7.8 0 0 1 10.6 0" stroke="${c3}" stroke-width="1.8"/>` +
+    `<path d="M7.3 10.8a4 4 0 0 1 5.4 0" stroke="${c2}" stroke-width="1.8"/>` +
+    `<circle cx="10" cy="13.6" r="1.4" fill="${c1}"/></svg>`;
+}
+
+function updateWifiHdrIcon(rssi, connected) {
+  const el = document.getElementById('wifiHdrIco');
+  if (!el) return;
+  const bars = rssiToBars(rssi, connected);
+  const col = bars >= 3 ? '#3dffad' : (bars === 2 ? '#ffd14b' : (bars === 1 ? '#ff5b73' : '#8fb0cc'));
+  el.innerHTML = wifiSvg(bars, col);
+}
 
 function toast(msg, ms = 2200) {
   const el = document.getElementById('toast');
@@ -882,6 +940,14 @@ function handleDeviceJson(line) {
     } else {
       showResult('apiResult', 'err-box', `❌ API 测试失败：${msg.msg || ('HTTP ' + msg.http)}`);
     }
+  } else if (msg.ev === 'chat') {
+    btnSendChat.disabled = false;
+    btnSendChat.textContent = '发送';
+    if (msg.ok) {
+      appendDirectChat('pet', msg.reply || '', msg.mood || 'wave');
+    } else {
+      appendDirectChat('err', '回复失败：' + (msg.msg || ('HTTP ' + msg.http)));
+    }
   } else if (msg.ev === 'pet_err') {
     showResult('petResult', 'err-box', `❌ ${msg.msg || '宠物操作失败'}`);
   } else if (msg.ev === 'pet_done') {
@@ -968,10 +1034,19 @@ function applyCfgToUi(c) {
 
 function updateTopChips() {
   const wf = document.getElementById('stWifi');
-  if (devCfg.wifi === 2) { wf.textContent = devCfg.ip || '已连接'; wf.className = 'v ok'; }
-  else if (devCfg.wifi === 1) { wf.textContent = '连接中'; wf.className = 'v warn'; }
-  else if (devCfg.wifi === 3) { wf.textContent = '失败'; wf.className = 'v bad'; }
-  else { wf.textContent = '未连接'; wf.className = 'v'; }
+  if (devCfg.wifi === 2) {
+    wf.textContent = devCfg.ip || '已连接'; wf.className = 'v ok';
+    updateWifiHdrIcon(devCfg.rssi || -60, true);
+  } else if (devCfg.wifi === 1) {
+    wf.textContent = '连接中'; wf.className = 'v warn';
+    updateWifiHdrIcon(-90, true);
+  } else if (devCfg.wifi === 3) {
+    wf.textContent = '失败'; wf.className = 'v bad';
+    updateWifiHdrIcon(0, false);
+  } else {
+    wf.textContent = '未连接'; wf.className = 'v';
+    updateWifiHdrIcon(0, false);
+  }
 
   const ap = document.getElementById('stApi');
   if (devCfg.hasKey) { ap.textContent = devCfg.keyMask || '已配置'; ap.className = 'v ok'; }
@@ -1053,7 +1128,12 @@ function renderScanResults(aps, err) {
     left.appendChild(badge);
     const meta = document.createElement('span');
     meta.className = 'ap-meta';
-    meta.textContent = `CH${ap.c} · ${ap.r} dBm`;
+    meta.style.display = 'inline-flex';
+    meta.style.alignItems = 'center';
+    meta.style.gap = '4px';
+    const b = rssiToBars(ap.r, true);
+    const col = b >= 3 ? '#3dffad' : (b === 2 ? '#ffd14b' : '#ff5b73');
+    meta.innerHTML = `${wifiSvg(b, col)}<span>CH${ap.c} · ${ap.r}dBm</span>`;
     row.appendChild(left);
     row.appendChild(meta);
     box.appendChild(row);
@@ -1164,6 +1244,51 @@ async function clearApi() {
     apiKey.value = '';
     showResult('apiResult', 'info-box', '已清除 API Key。');
   } catch (e) {}
+}
+
+function appendDirectChat(role, text, mood = '') {
+  const box = document.getElementById('directChatLog');
+  if (!box) return;
+  if (box.children.length === 1 && box.textContent.includes('可以直接在这里给鱼缸发消息')) {
+    box.innerHTML = '';
+  }
+  const row = document.createElement('div');
+  row.className = 'chat-msg ' + role;
+  if (role === 'me') {
+    row.textContent = '你：' + text;
+  } else if (role === 'pet') {
+    const tag = document.createElement('span');
+    tag.className = 'chat-mood';
+    tag.textContent = mood;
+    row.appendChild(tag);
+    row.appendChild(document.createTextNode('草帽女孩：' + text));
+  } else {
+    row.style.color = '#ff99a8';
+    row.textContent = text;
+  }
+  box.appendChild(row);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendDirectChat() {
+  const q = chatInput.value.trim();
+  if (!q) return;
+  try {
+    btnSendChat.disabled = true;
+    btnSendChat.textContent = '思考中';
+    appendDirectChat('me', q);
+    chatInput.value = '';
+    await sendCtrlJson({ t: 'chat', q });
+    setTimeout(() => {
+      if (btnSendChat.disabled) {
+        btnSendChat.disabled = false;
+        btnSendChat.textContent = '发送';
+      }
+    }, 18000);
+  } catch (e) {
+    btnSendChat.disabled = false;
+    btnSendChat.textContent = '发送';
+  }
 }
 
 async function sendCtl(cmd, v) {
