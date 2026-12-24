@@ -80,10 +80,10 @@
   .chip {
     background: rgba(5, 12, 22, 0.72);
     border: 1px solid var(--border-soft);
-    border-radius: 11px; padding: 6px 7px; text-align: center; min-width: 0;
+    border-radius: 11px; padding: 6px 4px; text-align: center; min-width: 0;
   }
   .chip .k { font-size: 10px; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 3px; }
-  .chip .v { font-size: 11.5px; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .chip .v { font-size: 10.5px; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 1.3; }
   .ico-svg { width: 14px; height: 14px; display: inline-block; vertical-align: middle; flex-shrink: 0; }
   .chat-log {
     background: rgba(4, 10, 19, 0.85); border: 1px solid var(--border-soft);
@@ -217,11 +217,52 @@
 
   /* Dropzone & Preview */
   .drop {
+    display: block; width: 100%;
     border: 1.5px dashed rgba(0, 240, 255, 0.42);
     border-radius: 14px; padding: 14px; text-align: center;
     background: rgba(0, 240, 255, 0.04); cursor: pointer;
     margin-bottom: 10px;
   }
+  /* Smart Sprite-Sheet Picker */
+  .sheet-box {
+    display: none; background: rgba(6, 14, 26, 0.78);
+    border: 1px solid rgba(0, 240, 255, 0.25);
+    border-radius: 13px; padding: 10px; margin-bottom: 10px;
+  }
+  .sheet-summary { font-size: 11.5px; color: var(--sky); line-height: 1.45; margin: 8px 0 6px; }
+  .sheet-summary strong { color: var(--cyan); }
+  .row-pills { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+  .rpill {
+    border: 1px solid rgba(114, 215, 255, 0.28);
+    background: rgba(9, 19, 34, 0.85); color: var(--muted);
+    border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .rpill.active { color: #04101a; background: var(--cyan); border-color: var(--cyan); }
+  .thumb-strip {
+    display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .thumb-item {
+    position: relative; flex: 0 0 auto; width: 48px; height: 56px;
+    background: #000; border: 1.5px solid var(--cyan);
+    border-radius: 8px; overflow: hidden; cursor: pointer;
+    display: flex; align-items: flex-end; justify-content: center;
+    transition: opacity .12s, border-color .12s;
+  }
+  .thumb-item canvas { width: 100%; height: 100%; object-fit: contain; display: block; image-rendering: pixelated; }
+  .thumb-item.off { opacity: 0.28; border-color: rgba(143, 176, 204, 0.3); }
+  .thumb-item.capped { border-color: var(--amber); opacity: 0.55; }
+  .thumb-badge {
+    position: absolute; top: 2px; left: 2px;
+    font-size: 8.5px; line-height: 1; font-weight: 700;
+    padding: 2px 4px; border-radius: 4px;
+    background: rgba(0, 0, 0, 0.72); color: var(--sky);
+  }
+  .chk-line {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11.5px; color: var(--muted); margin-top: 8px; cursor: pointer;
+  }
+  .chk-line input { accent-color: var(--cyan); width: 15px; height: 15px; }
   .drop input { display: none; }
   .drop .ico { font-size: 26px; }
   .drop .t1 { font-size: 13px; font-weight: 700; margin-top: 4px; color: var(--text); }
@@ -392,7 +433,7 @@
       <div class="preset-bar">
         <button class="pill active" data-upmode="single" onclick="setUpMode('single')">单图 / GIF 动图</button>
         <button class="pill" data-upmode="multi" onclick="setUpMode('multi')">多图合成动画</button>
-        <button class="pill" data-upmode="sheet" onclick="setUpMode('sheet')">精灵图网格切片</button>
+        <button class="pill" data-upmode="sheet" onclick="setUpMode('sheet')">精灵图智能切片</button>
       </div>
 
       <label class="drop" id="dropLabel">
@@ -402,18 +443,43 @@
         <div class="t2" id="dropSub">支持透明底直传，也支持白底/黑底/纯色背景自动抠图</div>
       </label>
 
-      <div id="sheetOpts" class="row3" style="display:none; margin-bottom:10px;">
-        <div>
-          <label class="fl">列数 Cols</label>
-          <input id="sheetCols" type="number" min="1" max="16" value="4" onchange="reprocessSource()">
+      <div id="sheetOpts" class="sheet-box">
+        <div class="row2" style="grid-template-columns: 1.8fr 1fr;">
+          <div>
+            <label class="fl">切片方式</label>
+            <select id="sheetSliceMode" onchange="onSheetModeChange()">
+              <option value="auto">✨ 智能自动识别（不规则行列）</option>
+              <option value="grid">📐 手动固定网格（跳过空白格）</option>
+            </select>
+          </div>
+          <div>
+            <label class="fl">最多帧数</label>
+            <input id="sheetMax" type="number" min="1" max="32" value="16" onchange="applySheetSelection()">
+          </div>
         </div>
-        <div>
-          <label class="fl">行数 Rows</label>
-          <input id="sheetRows" type="number" min="1" max="16" value="2" onchange="reprocessSource()">
+
+        <div id="sheetGridInputs" style="display:none; margin-top:8px;">
+          <div class="row2">
+            <div>
+              <label class="fl">列数 Cols</label>
+              <input id="sheetCols" type="number" min="1" max="16" value="4" onchange="reprocessSource()">
+            </div>
+            <div>
+              <label class="fl">行数 Rows</label>
+              <input id="sheetRows" type="number" min="1" max="16" value="2" onchange="reprocessSource()">
+            </div>
+          </div>
+          <label class="chk-line">
+            <input id="sheetSkipEmpty" type="checkbox" checked onchange="reprocessSource()">
+            自动跳过空白格并裁紧角色边框
+          </label>
         </div>
-        <div>
-          <label class="fl">最多帧数</label>
-          <input id="sheetMax" type="number" min="1" max="32" value="16" onchange="reprocessSource()">
+
+        <div id="sheetDetectBox" style="display:none;">
+          <div class="sheet-summary" id="sheetSummary"></div>
+          <div class="row-pills" id="sheetRowPills"></div>
+          <div class="thumb-strip" id="sheetThumbStrip"></div>
+          <div style="font-size:10.5px; color:var(--muted);">点行标签可单选/多选动作行，点缩略图可开关单帧；橙框表示超出“最多帧数”未编入。</div>
         </div>
       </div>
 
@@ -714,6 +780,9 @@ let waiters = []; // { match, resolve, reject, timer }
 let upMode = 'single';
 let rawFiles = [];
 let rawFrames = [];      // Array of HTMLCanvasElement / ImageData sources (cropped/scaled RGBA 136x156)
+let sheetDetectedRows = []; // Array of rows, each item { id, rowIdx, colIdx, w, h, canvas }
+let sheetSelectedRows = new Set(); // empty = ALL rows
+let sheetDisabledIds = new Set();  // "r-c" keys toggled off
 let encodedCpet = null;  // Uint8Array
 let encodedCrc = 0;
 let previewPal = [];     // Array of [r,g,b]
@@ -1321,7 +1390,7 @@ async function deleteCustomPet() {
 function setUpMode(m) {
   upMode = m;
   document.querySelectorAll('[data-upmode]').forEach(b => b.classList.toggle('active', b.dataset.upmode === m));
-  document.getElementById('sheetOpts').style.display = (m === 'sheet') ? 'grid' : 'none';
+  document.getElementById('sheetOpts').style.display = (m === 'sheet') ? 'block' : 'none';
   if (m === 'single') {
     dropTitle.textContent = '点击选择宠物图片（PNG / WebP / JPG / GIF）';
     dropSub.textContent = 'GIF 动图支持自动拆帧；静态图自动叠加悬浮呼吸/漫步动画';
@@ -1329,15 +1398,25 @@ function setUpMode(m) {
     dropTitle.textContent = '点击一次选择多张图片（2–24 张）';
     dropSub.textContent = '按文件名顺序合成为连续动画';
   } else {
-    dropTitle.textContent = '点击选择精灵图（Sprite Sheet）';
-    dropSub.textContent = '按下方设置的列数 × 行数自动均匀切帧';
+    dropTitle.textContent = '点击选择精灵图（支持不规则行列！）';
+    dropSub.textContent = '自动识别每行每帧并跳过空位，可点选任意行或单帧';
   }
+  if (rawFiles.length) reprocessSource();
+}
+
+function onSheetModeChange() {
+  const sm = document.getElementById('sheetSliceMode').value;
+  document.getElementById('sheetGridInputs').style.display = (sm === 'grid') ? 'block' : 'none';
+  sheetSelectedRows.clear();
+  sheetDisabledIds.clear();
   if (rawFiles.length) reprocessSource();
 }
 
 async function onFilesPicked(fileList) {
   if (!fileList || !fileList.length) return;
   rawFiles = Array.from(fileList).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  sheetSelectedRows.clear();
+  sheetDisabledIds.clear();
   if (rawFiles.length > 1 && upMode === 'single') {
     setUpMode('multi');
     return;
@@ -1381,77 +1460,30 @@ async function extractGifFrames(file, maxFrames = 24) {
   }
 }
 
-async function reprocessSource() {
-  if (!rawFiles.length) return;
-  try {
-    document.getElementById('encodeMeta').textContent = '正在处理并编码…';
-    let sources = [];
-
-    if (upMode === 'multi' && rawFiles.length >= 1) {
-      const pick = rawFiles.slice(0, 24);
-      for (const f of pick) sources.push(await loadImageFile(f));
-    } else if (upMode === 'sheet') {
-      const img = await loadImageFile(rawFiles[0]);
-      const cols = Math.max(1, Math.min(16, parseInt(sheetCols.value) || 1));
-      const rows = Math.max(1, Math.min(16, parseInt(sheetRows.value) || 1));
-      const maxF = Math.max(1, Math.min(32, parseInt(sheetMax.value) || cols * rows));
-      const cw = Math.floor(img.width / cols);
-      const ch = Math.floor(img.height / rows);
-      for (let r = 0; r < rows && sources.length < maxF; r++) {
-        for (let c = 0; c < cols && sources.length < maxF; c++) {
-          const cv = document.createElement('canvas');
-          cv.width = cw; cv.height = ch;
-          cv.getContext('2d').drawImage(img, c * cw, r * ch, cw, ch, 0, 0, cw, ch);
-          sources.push(cv);
-        }
-      }
-    } else {
-      const f = rawFiles[0];
-      if ((f.type === 'image/gif' || /\.gif$/i.test(f.name)) && typeof ImageDecoder !== 'undefined') {
-        const gf = await extractGifFrames(f, 24);
-        if (gf && gf.length > 1) sources = gf;
-      }
-      if (!sources.length) sources.push(await loadImageFile(f));
-    }
-
-    const mode = cutMode.value;
-    const tol = parseInt(cutTol.value) || 32;
-    const scalePct = (parseInt(petScale.value) || 100) / 100.0;
-
-    rawFrames = sources.map(src => renderToStageRgba(src, mode, tol, scalePct));
-    reencodeOnly();
-  } catch (e) {
-    showResult('petResult', 'err-box', '图片处理失败：' + e.message);
-  }
-}
-
-function renderToStageRgba(src, cutMode, tol, scalePct) {
+function keyImageToCanvas(src, cutModeVal, tol) {
   const sw = src.width, sh = src.height;
-  // First draw source to temp canvas for optional background removal
-  const tmp = document.createElement('canvas');
-  tmp.width = sw; tmp.height = sh;
-  const tctx = tmp.getContext('2d', { willReadFrequently: true });
-  tctx.drawImage(src, 0, 0);
-
-  if (cutMode !== 'alpha') {
-    const imgd = tctx.getImageData(0, 0, sw, sh);
-    const d = imgd.data;
-    const thr = tol * 3.0; // RGB Manhattan distance
-    if (cutMode === 'black') {
+  const cv = document.createElement('canvas');
+  cv.width = sw; cv.height = sh;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(src, 0, 0);
+  const imgData = ctx.getImageData(0, 0, sw, sh);
+  if (cutModeVal !== 'alpha') {
+    const d = imgData.data;
+    const thr = tol * 3.0;
+    if (cutModeVal === 'black') {
       const bThr = tol * 2.2;
       for (let i = 0; i < d.length; i += 4) {
         const mx = Math.max(d[i], d[i+1], d[i+2]);
         if (mx <= bThr) d[i+3] = 0;
         else if (mx <= bThr + 18) d[i+3] = Math.round(d[i+3] * (mx - bThr) / 18);
       }
-    } else if (cutMode === 'white') {
+    } else if (cutModeVal === 'white') {
       const wThr = tol * 2.6;
       for (let i = 0; i < d.length; i += 4) {
         const dist = (255 - d[i]) + (255 - d[i+1]) + (255 - d[i+2]);
         if (dist <= wThr) d[i+3] = 0;
       }
-    } else if (cutMode === 'auto') {
-      // Sample 4 corners average for uniform background key
+    } else if (cutModeVal === 'auto') {
       const pts = [[0,0], [sw-1,0], [0,sh-1], [sw-1,sh-1]];
       let br = 0, bg = 0, bb = 0;
       for (const [x, y] of pts) {
@@ -1464,11 +1496,141 @@ function renderToStageRgba(src, cutMode, tol, scalePct) {
         if (dist <= thr) d[i+3] = 0;
       }
     }
-    tctx.putImageData(imgd, 0, 0);
+    ctx.putImageData(imgData, 0, 0);
   }
+  return { canvas: cv, imgData };
+}
 
-  // Fit cleanly inside 136x156, bottom-aligned feet
-  const fit = Math.min(PET_W / sw, PET_H / sh) * scalePct;
+function findMergedSpans(counts, thresh, maxGap, minLen) {
+  const raw = [];
+  let inSpan = false, start = 0;
+  for (let i = 0; i < counts.length; i++) {
+    const on = counts[i] >= thresh;
+    if (on && !inSpan) { start = i; inSpan = true; }
+    else if (!on && inSpan) { raw.push([start, i]); inSpan = false; }
+  }
+  if (inSpan) raw.push([start, counts.length]);
+  if (!raw.length) return [];
+  const merged = [raw[0].slice()];
+  for (let i = 1; i < raw.length; i++) {
+    const prev = merged[merged.length - 1];
+    if (raw[i][0] - prev[1] <= maxGap) prev[1] = raw[i][1];
+    else merged.push(raw[i].slice());
+  }
+  return merged.filter(([a, b]) => (b - a) >= minLen);
+}
+
+// Auto-detect irregular sprite-sheet rows & tight per-frame boxes (matches tools/convert_pet.py!)
+function detectIrregularBoxesFromAlpha(alphaMask, W, H) {
+  const rowCounts = new Int32Array(H);
+  for (let y = 0; y < H; y++) {
+    const off = y * W;
+    let c = 0;
+    for (let x = 0; x < W; x++) if (alphaMask[off + x]) c++;
+    rowCounts[y] = c;
+  }
+  const rowThresh = Math.max(2, Math.floor(W * 0.0015));
+  const minBandH = Math.max(16, Math.floor(H * 0.018));
+  const minBoxW = Math.max(12, Math.floor(W * 0.012));
+  const bands = findMergedSpans(rowCounts, rowThresh, 3, minBandH);
+
+  const rows = [];
+  for (let bi = 0; bi < bands.length; bi++) {
+    const [by0, by1] = bands[bi];
+    const colCounts = new Int32Array(W);
+    for (let y = by0; y < by1; y++) {
+      const off = y * W;
+      for (let x = 0; x < W; x++) if (alphaMask[off + x]) colCounts[x]++;
+    }
+    const spans = findMergedSpans(colCounts, 2, 3, minBoxW);
+    const boxes = [];
+    for (const [sx0, sx1] of spans) {
+      let ty0 = -1, ty1 = -1;
+      for (let y = by0; y < by1; y++) {
+        const off = y * W;
+        let has = false;
+        for (let x = sx0; x < sx1; x++) { if (alphaMask[off + x]) { has = true; break; } }
+        if (has) { if (ty0 < 0) ty0 = y; ty1 = y + 1; }
+      }
+      if (ty0 >= 0 && (ty1 - ty0) >= minBandH * 0.6) {
+        boxes.push({ x0: sx0, y0: ty0, x1: sx1, y1: ty1 });
+      }
+    }
+    if (boxes.length) rows.push(boxes);
+  }
+  return rows;
+}
+
+function cropBoxToCanvas(srcCanvas, x0, y0, x1, y1) {
+  const bw = Math.max(1, x1 - x0), bh = Math.max(1, y1 - y0);
+  const cv = document.createElement('canvas');
+  cv.width = bw; cv.height = bh;
+  cv.getContext('2d').drawImage(srcCanvas, x0, y0, bw, bh, 0, 0, bw, bh);
+  return cv;
+}
+
+function buildAutoSheetRows(keyedCanvas, imgData) {
+  const W = imgData.width, H = imgData.height, d = imgData.data;
+  const alphaMask = new Uint8Array(W * H);
+  for (let i = 0, p = 3; i < alphaMask.length; i++, p += 4) alphaMask[i] = d[p] > 24 ? 1 : 0;
+  const rawRows = detectIrregularBoxesFromAlpha(alphaMask, W, H);
+  return rawRows.map((boxes, ri) =>
+    boxes.map((b, ci) => ({
+      id: `${ri}-${ci}`,
+      rowIdx: ri,
+      colIdx: ci,
+      w: b.x1 - b.x0,
+      h: b.y1 - b.y0,
+      canvas: cropBoxToCanvas(keyedCanvas, b.x0, b.y0, b.x1, b.y1),
+    }))
+  );
+}
+
+function buildGridSheetRows(keyedCanvas, imgData, cols, rows, skipEmpty) {
+  const W = imgData.width, H = imgData.height, d = imgData.data;
+  const cw = Math.max(1, Math.floor(W / cols));
+  const ch = Math.max(1, Math.floor(H / rows));
+  const outRows = [];
+  for (let r = 0; r < rows; r++) {
+    const items = [];
+    for (let c = 0; c < cols; c++) {
+      const gx0 = c * cw, gy0 = r * ch, gx1 = gx0 + cw, gy1 = gy0 + ch;
+      let fg = 0, tx0 = gx1, ty0 = gy1, tx1 = gx0, ty1 = gy0;
+      for (let y = gy0; y < gy1; y++) {
+        const rowOff = y * W;
+        for (let x = gx0; x < gx1; x++) {
+          if (d[(rowOff + x) * 4 + 3] > 24) {
+            fg++;
+            if (x < tx0) tx0 = x;
+            if (x + 1 > tx1) tx1 = x + 1;
+            if (y < ty0) ty0 = y;
+            if (y + 1 > ty1) ty1 = y + 1;
+          }
+        }
+      }
+      if (skipEmpty && (fg < 12 || fg / (cw * ch) < 0.003)) continue;
+      const x0 = (skipEmpty && tx1 > tx0) ? tx0 : gx0;
+      const y0 = (skipEmpty && ty1 > ty0) ? ty0 : gy0;
+      const x1 = (skipEmpty && tx1 > tx0) ? tx1 : gx1;
+      const y1 = (skipEmpty && ty1 > ty0) ? ty1 : gy1;
+      items.push({
+        id: `${r}-${c}`,
+        rowIdx: r,
+        colIdx: items.length,
+        w: x1 - x0,
+        h: y1 - y0,
+        canvas: cropBoxToCanvas(keyedCanvas, x0, y0, x1, y1),
+      });
+    }
+    if (items.length) outRows.push(items);
+  }
+  return outRows;
+}
+
+function renderBoxToStageRgba(srcCanvas, sharedW, sharedH, scalePct) {
+  const sw = srcCanvas.width, sh = srcCanvas.height;
+  // Shared scale keeps character height consistent across irregular frames!
+  const fit = Math.min(PET_W / Math.max(1, sharedW), PET_H / Math.max(1, sharedH)) * scalePct;
   const dw = Math.max(1, Math.min(PET_W, Math.round(sw * fit)));
   const dh = Math.max(1, Math.min(PET_H, Math.round(sh * fit)));
   const ox = Math.floor((PET_W - dw) / 2);
@@ -1480,7 +1642,7 @@ function renderToStageRgba(src, cutMode, tol, scalePct) {
   octx.clearRect(0, 0, PET_W, PET_H);
   octx.imageSmoothingEnabled = true;
   octx.imageSmoothingQuality = 'high';
-  octx.drawImage(tmp, 0, 0, sw, sh, ox, oy, dw, dh);
+  octx.drawImage(srcCanvas, 0, 0, sw, sh, ox, oy, dw, dh);
 
   // Premultiply onto pure #000000 so prism edges NEVER get white halos!
   const outImg = octx.getImageData(0, 0, PET_W, PET_H);
@@ -1497,6 +1659,172 @@ function renderToStageRgba(src, cutMode, tol, scalePct) {
     }
   }
   return outImg;
+}
+
+function renderSheetPickerUI(cappedIds) {
+  const box = document.getElementById('sheetDetectBox');
+  if (upMode !== 'sheet' || !sheetDetectedRows.length) {
+    box.style.display = 'none';
+    return;
+  }
+  box.style.display = 'block';
+  const counts = sheetDetectedRows.map(r => r.length);
+  const total = counts.reduce((a, b) => a + b, 0);
+  const maxF = Math.max(1, Math.min(32, parseInt(sheetMax.value) || 16));
+  const used = Math.min(maxF, getActiveSheetCandidates().length);
+  document.getElementById('sheetSummary').innerHTML =
+    `已识别 <strong>${sheetDetectedRows.length} 行</strong> · 共 <strong>${total} 帧</strong>` +
+    `（每行：${counts.join(', ')}） · 当前编入 <strong>${used}/${maxF}</strong> 帧`;
+
+  const pills = document.getElementById('sheetRowPills');
+  pills.innerHTML = '';
+  const allBtn = document.createElement('button');
+  allBtn.type = 'button';
+  allBtn.className = 'rpill' + (sheetSelectedRows.size === 0 ? ' active' : '');
+  allBtn.textContent = '全部';
+  allBtn.onclick = () => { sheetSelectedRows.clear(); applySheetSelection(); };
+  pills.appendChild(allBtn);
+
+  sheetDetectedRows.forEach((row, ri) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'rpill' + (sheetSelectedRows.has(ri) ? ' active' : '');
+    b.textContent = `第${ri + 1}行(${row.length})`;
+    b.onclick = () => {
+      if (sheetSelectedRows.has(ri)) sheetSelectedRows.delete(ri);
+      else sheetSelectedRows.add(ri);
+      applySheetSelection();
+    };
+    pills.appendChild(b);
+  });
+
+  const strip = document.getElementById('sheetThumbStrip');
+  strip.innerHTML = '';
+  const showRows = sheetSelectedRows.size === 0
+    ? sheetDetectedRows
+    : sheetDetectedRows.filter((_, ri) => sheetSelectedRows.has(ri));
+  for (const row of showRows) {
+    for (const item of row) {
+      const div = document.createElement('div');
+      const isOff = sheetDisabledIds.has(item.id);
+      const isCap = !isOff && cappedIds && cappedIds.has(item.id);
+      div.className = 'thumb-item' + (isOff ? ' off' : (isCap ? ' capped' : ''));
+      const cv = document.createElement('canvas');
+      cv.width = 48; cv.height = 56;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, 48, 56);
+      const sc = Math.min(44 / item.w, 50 / item.h);
+      const dw = Math.max(1, Math.round(item.w * sc));
+      const dh = Math.max(1, Math.round(item.h * sc));
+      ctx.drawImage(item.canvas, Math.floor((48 - dw) / 2), 54 - dh, dw, dh);
+      div.appendChild(cv);
+      const badge = document.createElement('span');
+      badge.className = 'thumb-badge';
+      badge.textContent = `${item.rowIdx + 1}-${item.colIdx + 1}`;
+      div.appendChild(badge);
+      div.onclick = () => {
+        if (sheetDisabledIds.has(item.id)) sheetDisabledIds.delete(item.id);
+        else sheetDisabledIds.add(item.id);
+        applySheetSelection();
+      };
+      strip.appendChild(div);
+    }
+  }
+}
+
+function getActiveSheetCandidates() {
+  const showRows = sheetSelectedRows.size === 0
+    ? sheetDetectedRows
+    : sheetDetectedRows.filter((_, ri) => sheetSelectedRows.has(ri));
+  const list = [];
+  for (const row of showRows) {
+    for (const item of row) {
+      if (!sheetDisabledIds.has(item.id)) list.push(item);
+    }
+  }
+  return list;
+}
+
+function applySheetSelection() {
+  if (upMode !== 'sheet' || !sheetDetectedRows.length) return;
+  const maxF = Math.max(1, Math.min(32, parseInt(sheetMax.value) || 16));
+  const scalePct = (parseInt(petScale.value) || 100) / 100.0;
+  const active = getActiveSheetCandidates();
+  const cappedIds = new Set(active.slice(maxF).map(it => it.id));
+  renderSheetPickerUI(cappedIds);
+
+  const chosen = active.slice(0, maxF);
+  if (!chosen.length) {
+    rawFrames = [];
+    document.getElementById('encodeMeta').textContent = '请至少勾选 1 帧或 1 行动作';
+    drawEmptyPreview();
+    encodedCpet = null;
+    updateUploadBtn();
+    return;
+  }
+  const sharedW = Math.max(...chosen.map(it => it.w));
+  const sharedH = Math.max(...chosen.map(it => it.h));
+  rawFrames = chosen.map(it => renderBoxToStageRgba(it.canvas, sharedW, sharedH, scalePct));
+  reencodeOnly();
+}
+
+async function reprocessSource() {
+  if (!rawFiles.length) return;
+  try {
+    document.getElementById('encodeMeta').textContent = '正在处理并编码…';
+    const mode = cutMode.value;
+    const tol = parseInt(cutTol.value) || 32;
+    const scalePct = (parseInt(petScale.value) || 100) / 100.0;
+
+    if (upMode === 'sheet') {
+      const img = await loadImageFile(rawFiles[0]);
+      const { canvas: keyedCv, imgData } = keyImageToCanvas(img, mode, tol);
+      const sm = document.getElementById('sheetSliceMode').value;
+      if (sm === 'auto') {
+        sheetDetectedRows = buildAutoSheetRows(keyedCv, imgData);
+        if (!sheetDetectedRows.length) {
+          document.getElementById('sheetDetectBox').style.display = 'none';
+          showResult('petResult', 'err-box', '未自动检测到角色框：如果是白底/黑底图，请切换“抠图方式”后再试，或改用手动固定网格。');
+          return;
+        }
+      } else {
+        const cols = Math.max(1, Math.min(16, parseInt(sheetCols.value) || 1));
+        const rows = Math.max(1, Math.min(16, parseInt(sheetRows.value) || 1));
+        const skipEmpty = document.getElementById('sheetSkipEmpty').checked;
+        sheetDetectedRows = buildGridSheetRows(keyedCv, imgData, cols, rows, skipEmpty);
+      }
+      // Drop any stale row selection out of range
+      for (const ri of Array.from(sheetSelectedRows)) {
+        if (ri >= sheetDetectedRows.length) sheetSelectedRows.delete(ri);
+      }
+      applySheetSelection();
+      return;
+    }
+
+    sheetDetectedRows = [];
+    document.getElementById('sheetDetectBox').style.display = 'none';
+    let sources = [];
+    if (upMode === 'multi' && rawFiles.length >= 1) {
+      const pick = rawFiles.slice(0, 24);
+      for (const f of pick) sources.push(await loadImageFile(f));
+    } else {
+      const f = rawFiles[0];
+      if ((f.type === 'image/gif' || /\.gif$/i.test(f.name)) && typeof ImageDecoder !== 'undefined') {
+        const gf = await extractGifFrames(f, 24);
+        if (gf && gf.length > 1) sources = gf;
+      }
+      if (!sources.length) sources.push(await loadImageFile(f));
+    }
+
+    const keyed = sources.map(src => keyImageToCanvas(src, mode, tol).canvas);
+    const sharedW = Math.max(...keyed.map(c => c.width));
+    const sharedH = Math.max(...keyed.map(c => c.height));
+    rawFrames = keyed.map(c => renderBoxToStageRgba(c, sharedW, sharedH, scalePct));
+    reencodeOnly();
+  } catch (e) {
+    showResult('petResult', 'err-box', '图片处理失败：' + e.message);
+  }
 }
 
 // Fast Median-Cut 255-color palette quantizer (index 0 = transparent)
