@@ -619,17 +619,31 @@
   <!-- TAB 4: REMOTE CONTROL -->
   <section id="tab-ctl" class="panel">
     <div class="card">
-      <h2>页面切换</h2>
-      <div class="grid4">
-        <button class="btn btn-soft btn-sm page-btn" data-p="0" onclick="sendCtl('page',0)">宠物页</button>
-        <button class="btn btn-soft btn-sm page-btn" data-p="1" onclick="sendCtl('page',1)">AI额度</button>
-        <button class="btn btn-soft btn-sm page-btn" data-p="2" onclick="sendCtl('page',2)">PC/服</button>
-        <button class="btn btn-soft btn-sm page-btn" data-p="3" onclick="sendCtl('page',3)">时钟天气</button>
+      <h2>页面切换 <span class="hint">v3.0 共 6 页</span></h2>
+      <div class="row3" style="margin-bottom:7px;">
+        <button class="btn btn-soft btn-sm page-btn" data-p="0" onclick="sendCtl('page',0)">🐾 宠物页</button>
+        <button class="btn btn-soft btn-sm page-btn" data-p="1" onclick="sendCtl('page',1)">📊 AI额度</button>
+        <button class="btn btn-soft btn-sm page-btn" data-p="2" onclick="sendCtl('page',2)">🖥 PC/服</button>
+      </div>
+      <div class="row3">
+        <button class="btn btn-soft btn-sm page-btn" data-p="3" onclick="sendCtl('page',3)">⏰ 时钟天气</button>
+        <button class="btn btn-soft btn-sm page-btn" data-p="4" onclick="sendCtl('page',4)">🎵 音乐律动</button>
+        <button class="btn btn-soft btn-sm page-btn" data-p="5" onclick="sendCtl('page',5)">🍅 番茄钟</button>
       </div>
       <div style="height:10px;"></div>
       <div class="row2">
         <button class="btn btn-magenta" onclick="sendCtl('pet',1)">💖 摸头互动</button>
         <button class="btn btn-primary" onclick="sendCtl('voice',1)">🎙️ 唤醒电脑语音</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🍅 番茄钟快捷控制</h2>
+      <div class="grid4">
+        <button class="btn btn-soft btn-sm" onclick="sendCtl('pomo',1500)">25分专注</button>
+        <button class="btn btn-soft btn-sm" onclick="sendCtl('pomo',300)">5分休息</button>
+        <button class="btn btn-soft btn-sm" onclick="sendCtl('pomo',-1)">暂停/继续</button>
+        <button class="btn btn-danger btn-sm" onclick="sendCtl('pomo',0)">停止</button>
       </div>
     </div>
 
