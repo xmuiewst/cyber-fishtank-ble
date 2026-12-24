@@ -271,6 +271,38 @@
     border-top: 1px solid var(--border-soft); white-space: pre-wrap; word-break: break-all;
   }
 
+  /* WiFi scan list */
+  .ap-list { display: none; flex-direction: column; gap: 6px; margin: 10px 0 6px; max-height: 210px; overflow-y: auto; }
+  .ap-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(5, 13, 24, 0.85); border: 1px solid var(--border-soft);
+    border-radius: 10px; padding: 8px 10px; cursor: pointer; font-size: 12.5px;
+    transition: border-color .15s;
+  }
+  .ap-item:active { border-color: var(--cyan); }
+  .ap-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .ap-ssid { font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+  .ap-badge {
+    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; flex-shrink: 0;
+    background: rgba(255, 93, 228, 0.16); color: var(--magenta); border: 1px solid rgba(255, 93, 228, 0.4);
+  }
+  .ap-badge.psk { background: rgba(0, 240, 255, 0.12); color: var(--sky); border-color: rgba(0, 240, 255, 0.3); }
+  .ap-meta { font-size: 11px; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+  textarea.ca-box {
+    width: 100%; min-height: 82px; resize: vertical;
+    background: rgba(4, 10, 19, 0.85); color: var(--sky);
+    border: 1px solid rgba(135, 185, 225, 0.28); border-radius: 11px;
+    padding: 8px 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+    outline: none;
+  }
+  textarea.ca-box:focus { border-color: var(--cyan); }
+  details.adv-box {
+    margin-top: 10px; border: 1px solid var(--border-soft); border-radius: 12px;
+    background: rgba(6, 14, 26, 0.6); overflow: hidden;
+  }
+  details.adv-box summary { padding: 9px 12px; font-size: 12px; color: var(--sky); cursor: pointer; }
+  details.adv-box .adv-body { padding: 0 12px 12px; }
+
   /* Toast */
   .toast {
     position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom));
@@ -435,22 +467,84 @@
   <!-- TAB 2: WIFI -->
   <section id="tab-wifi" class="panel">
     <div class="card">
-      <h2>WiFi 配网 <span class="hint">仅支持 2.4GHz WiFi</span></h2>
-      <label class="fl">WiFi 名称 (SSID)</label>
-      <input id="wifiSsid" type="text" placeholder="例如：Home_2.4G" autocomplete="off">
+      <h2>附近 2.4GHz WiFi <span class="hint">ESP32-S3 仅支持 2.4G</span></h2>
+      <button id="btnScanWifi" class="btn btn-soft" onclick="scanWifi()">🔍 扫描附近 2.4G WiFi</button>
+      <div id="apList" class="ap-list"></div>
+      <div class="hint-note" style="margin-top:6px;">点击扫描结果可自动切换模式并填入 SSID。若没扫到 <code>XMU-DORM</code>，可接好外置贴片天线或先用 2.4G 手机热点（iPhone 打开「最大兼容性」）。</div>
+    </div>
 
-      <label class="fl">WiFi 密码</label>
-      <div class="pwd-wrap">
-        <input id="wifiPass" type="password" placeholder="输入密码（不会在蓝牙状态中回传明文）" autocomplete="off">
-        <button class="pwd-eye" type="button" onclick="toggleEye('wifiPass', this)">👁</button>
+    <div class="card">
+      <h2>WiFi 配网 <span class="hint" id="wifiModeHint">个人 PSK / 热点</span></h2>
+      <div class="preset-bar">
+        <button id="pillWifiPsk" class="pill active" onclick="setWifiModeUi(0)">🏠 普通 WiFi / 热点</button>
+        <button id="pillWifiCampus" class="pill" onclick="setWifiModeUi(1)">🏫 校园网 (802.1X PEAP)</button>
       </div>
 
-      <div style="height:12px;"></div>
-      <button class="btn btn-primary" onclick="saveWifi()">📶 保存并连接 WiFi</button>
+      <!-- Personal WiFi Form -->
+      <div id="formWifiPsk">
+        <label class="fl">WiFi 名称 (SSID)</label>
+        <input id="wifiSsid" type="text" placeholder="例如：Home_2.4G 或手机热点名" autocomplete="off">
+
+        <label class="fl">WiFi 密码</label>
+        <div class="pwd-wrap">
+          <input id="wifiPass" type="password" placeholder="输入密码（不会在蓝牙状态中回传明文）" autocomplete="off">
+          <button class="pwd-eye" type="button" onclick="toggleEye('wifiPass', this)">👁</button>
+        </div>
+
+        <div style="height:12px;"></div>
+        <button class="btn btn-primary" onclick="saveWifi()">📶 保存并连接 WiFi</button>
+      </div>
+
+      <!-- Campus WiFi Form -->
+      <div id="formWifiCampus" style="display:none;">
+        <div class="preset-bar" style="margin-bottom:6px;">
+          <button class="pill" onclick="cSsid.value='XMU-DORM'">XMU-DORM</button>
+          <button class="pill" onclick="cSsid.value='XMUNET+'">XMUNET+</button>
+          <button class="pill" onclick="cSsid.value='eduroam'">eduroam</button>
+        </div>
+
+        <label class="fl">校园网 SSID</label>
+        <input id="cSsid" type="text" value="XMU-DORM" placeholder="XMU-DORM" autocomplete="off">
+
+        <label class="fl">学号 / 账号</label>
+        <input id="cUser" type="text" placeholder="输入学号" autocomplete="off">
+
+        <label class="fl">校园网 Wi-Fi / VPN 密码</label>
+        <div class="pwd-wrap">
+          <input id="cPass" type="password" placeholder="输入校园网密码（不会回传明文）" autocomplete="off">
+          <button class="pwd-eye" type="button" onclick="toggleEye('cPass', this)">👁</button>
+        </div>
+
+        <details class="adv-box">
+          <summary>⚙️ 高级证书配置（可选 · 留空默认直接连接）</summary>
+          <div class="adv-body">
+            <label class="fl">外层身份 Outer Identity（留空则同学号）</label>
+            <input id="cOuter" type="text" placeholder="可选，一般留空" autocomplete="off">
+
+            <label class="fl">认证服务器证书域名（可选，如 xmu.edu.cn）</label>
+            <input id="cSrv" type="text" placeholder="留空跳过域名校验；填入后启用严格校验" autocomplete="off">
+
+            <label class="fl">私有 CA 证书 PEM（可选） <span id="caBadge" style="color:var(--muted);">未上传</span></label>
+            <textarea id="cCaPem" class="ca-box" placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----"></textarea>
+            <div class="row2" style="margin-top:8px;">
+              <button class="btn btn-soft btn-sm" onclick="uploadCampusCa()">上传 CA 证书</button>
+              <button class="btn btn-danger btn-sm" onclick="clearCampusCa()">清除 CA</button>
+            </div>
+          </div>
+        </details>
+
+        <div style="height:12px;"></div>
+        <button class="btn btn-magenta" onclick="saveCampusWifi()">🏫 保存并连接校园网</button>
+        <div class="hint-note">连网策略同「小白」固件：自动扫描并按信号强度轮询最强的前 <strong>3 个 2.4GHz WPA2-Enterprise 接入点</strong>。注意厦大宿舍网限制同时在线 <strong>3 台终端</strong>，且需先完成宽带绑定。</div>
+      </div>
+
       <div style="height:8px;"></div>
-      <button class="btn btn-danger" onclick="clearWifi()">清除已保存的 WiFi</button>
+      <div class="row2">
+        <button class="btn btn-soft btn-sm" onclick="runNetCheck()">🌐 探测外网 / 门户</button>
+        <button class="btn btn-danger btn-sm" onclick="clearWifi()">断开并清除 WiFi</button>
+      </div>
       <div id="wifiResult" class="result-box"></div>
-      <div class="hint-note">说明：ESP32-S3 保存后会写入板载 Flash（NVS），断电不丢失；连接成功后可直接在「API」页测试 DeepSeek 连通性。</div>
+      <div id="netCheckResult" class="result-box"></div>
     </div>
   </section>
 
@@ -565,7 +659,12 @@ const CHUNK_PAYLOAD = 176; // 4-byte offset + 176 payload = 180 B (fits iOS Blue
 let bleDev = null, ctrlChar = null, petChar = null, statChar = null;
 let bleConnected = false;
 let rxTextBuf = '';
-let devCfg = { mirror: 0, auto: 0, page: 0, rot: 1, bri: 255, hasPet: 0, petMode: 0, hasKey: 0, keyMask: '' };
+let devCfg = {
+  mirror: 0, auto: 0, page: 0, rot: 1, bri: 255, hasPet: 0, petMode: 0,
+  hasKey: 0, keyMask: '', wifiMode: 0, hasPass: 0, hasCPass: 0, hasCCa: 0,
+  cSsid: 'XMU-DORM', cUser: '', cOuter: '', cSrv: ''
+};
+let uiWifiMode = 0;
 let waiters = []; // { match, resolve, reject, timer }
 
 let upMode = 'single';
@@ -601,7 +700,8 @@ function toast(msg, ms = 2200) {
 function redactJson(s) {
   return String(s)
     .replace(/"k":"[^"]*"/g, '"k":"***"')
-    .replace(/"pass":"[^"]*"/g, '"pass":"***"');
+    .replace(/"pass":"[^"]*"/g, '"pass":"***"')
+    .replace(/"cPass":"[^"]*"/g, '"cPass":"***"');
 }
 
 function logMsg(prefix, text) {
@@ -738,15 +838,43 @@ function handleDeviceJson(line) {
     devCfg = Object.assign(devCfg, msg);
     applyCfgToUi(msg);
   } else if (msg.ev === 'wifi') {
-    if (msg.st === 'ok') {
-      devCfg.wifi = 2; devCfg.ip = msg.ip; devCfg.rssi = msg.rssi;
-      showResult('wifiResult', 'ok-box', `✅ WiFi 已连接！IP: ${msg.ip}（信号 ${msg.rssi} dBm）`);
+    if (msg.st === 'scanning') {
+      devCfg.wifi = 1;
+      showResult('wifiResult', 'info-box', `🔍 正在扫描 2.4GHz ${msg.ssid || ''} 接入点…`);
+      updateTopChips();
+    } else if (msg.st === 'trying') {
+      devCfg.wifi = 1;
+      showResult('wifiResult', 'info-box', `🏫 尝试接入点 ${msg.ap}/${msg.total}（CH${msg.ch}，${msg.rssi} dBm）…`);
+      updateTopChips();
+    } else if (msg.st === 'ok') {
+      devCfg.wifi = 2; devCfg.ip = msg.ip; devCfg.rssi = msg.rssi; devCfg.ch = msg.ch;
+      const tag = msg.mode === 1 ? '校园网' : 'WiFi';
+      showResult('wifiResult', 'ok-box', `✅ ${tag}已连接！IP: ${msg.ip}（CH${msg.ch || '?'} · ${msg.rssi} dBm）`);
       updateTopChips();
     } else {
       devCfg.wifi = 3;
-      showResult('wifiResult', 'err-box', `❌ WiFi 连接失败（${msg.msg || ('code ' + msg.code)}）`);
+      showResult('wifiResult', 'err-box', `❌ 连接失败：${msg.msg || ('code ' + msg.code)}`);
       updateTopChips();
     }
+  } else if (msg.ev === 'scan') {
+    renderScanResults(msg.aps || [], msg.err);
+  } else if (msg.ev === 'net_check') {
+    if (msg.ok) {
+      showResult('netCheckResult', 'ok-box', '✅ 外网探测通过！可以正常访问 DeepSeek API。');
+    } else if (msg.limit) {
+      showResult('netCheckResult', 'err-box', '⚠️ 检测到同时在线终端数已达上限（厦大宿舍网最多 3 台），请先下线一台设备。');
+    } else if (msg.portal) {
+      showResult('netCheckResult', 'err-box', '⚠️ 检测到厦大网页认证门户（captiveportal-login.xmu.edu.cn），需先完成账号认证。');
+    } else {
+      showResult('netCheckResult', 'err-box', `❌ 外网未通：${msg.msg || ('HTTP ' + msg.http)}`);
+    }
+  } else if (msg.ev === 'ca_done') {
+    devCfg.hasCCa = 1;
+    document.getElementById('caBadge').textContent = `已上传 (${msg.size} B)`;
+    document.getElementById('caBadge').style.color = 'var(--green)';
+    toast('CA 证书已保存到 Flash');
+  } else if (msg.ev === 'ca_err') {
+    toast('CA 上传失败：' + (msg.msg || '未知错误'), 3000);
   } else if (msg.ev === 'api_test') {
     if (msg.ok) {
       const extra = msg.bal ? `余额：${msg.bal}` : (msg.msg || 'HTTP ' + msg.http);
@@ -802,6 +930,20 @@ async function sendCtrlJson(obj) {
 function applyCfgToUi(c) {
   if (c.fw) document.getElementById('fwBadge').textContent = 'v' + c.fw;
   if (typeof c.ssid === 'string' && document.activeElement !== wifiSsid) wifiSsid.value = c.ssid;
+  wifiPass.placeholder = c.hasPass ? '已保存密码（留空不修改）' : '输入密码（不会在蓝牙状态中回传明文）';
+
+  if (c.cSsid && document.activeElement !== cSsid) cSsid.value = c.cSsid;
+  if (typeof c.cUser === 'string' && document.activeElement !== cUser) cUser.value = c.cUser;
+  if (typeof c.cOuter === 'string' && document.activeElement !== cOuter) cOuter.value = c.cOuter;
+  if (typeof c.cSrv === 'string' && document.activeElement !== cSrv) cSrv.value = c.cSrv;
+  cPass.placeholder = c.hasCPass ? '已保存校园网密码（留空不修改）' : '输入校园网密码（不会回传明文）';
+  const caB = document.getElementById('caBadge');
+  if (caB) {
+    caB.textContent = c.hasCCa ? '已上传' : '未上传';
+    caB.style.color = c.hasCCa ? 'var(--green)' : 'var(--muted)';
+  }
+  if (typeof c.wifiMode === 'number') setWifiModeUi(c.wifiMode);
+
   if (c.apiUrl && document.activeElement !== apiUrl) apiUrl.value = c.apiUrl;
   if (c.apiModel && document.activeElement !== apiModel) apiModel.value = c.apiModel;
   if (c.apiVoice && document.activeElement !== apiVoice) apiVoice.value = c.apiVoice;
@@ -839,23 +981,156 @@ function updateTopChips() {
   pt.textContent = (devCfg.petMode === 1 && devCfg.hasPet) ? '自定义' : '草帽女孩';
 }
 
-// ---------- WiFi / API / Remote actions ----------
+// ---------- WiFi / Campus WiFi / API / Remote actions ----------
+function setWifiModeUi(m) {
+  uiWifiMode = m ? 1 : 0;
+  document.getElementById('pillWifiPsk').classList.toggle('active', uiWifiMode === 0);
+  document.getElementById('pillWifiCampus').classList.toggle('active', uiWifiMode === 1);
+  document.getElementById('formWifiPsk').style.display = uiWifiMode === 0 ? 'block' : 'none';
+  document.getElementById('formWifiCampus').style.display = uiWifiMode === 1 ? 'block' : 'none';
+  document.getElementById('wifiModeHint').textContent = uiWifiMode === 1 ? 'WPA2-Enterprise PEAP' : '个人 PSK / 热点';
+}
+
+async function scanWifi() {
+  try {
+    btnScanWifi.disabled = true;
+    btnScanWifi.textContent = '⏳ 正在扫描 2.4G WiFi…';
+    const box = document.getElementById('apList');
+    box.style.display = 'none';
+    box.innerHTML = '';
+    await sendCtrlJson({ t: 'wifi_scan' });
+    setTimeout(() => {
+      if (btnScanWifi.disabled) {
+        btnScanWifi.disabled = false;
+        btnScanWifi.textContent = '🔍 扫描附近 2.4G WiFi';
+      }
+    }, 13000);
+  } catch (e) {
+    btnScanWifi.disabled = false;
+    btnScanWifi.textContent = '🔍 扫描附近 2.4G WiFi';
+  }
+}
+
+function renderScanResults(aps, err) {
+  btnScanWifi.disabled = false;
+  btnScanWifi.textContent = '🔍 扫描附近 2.4G WiFi';
+  const box = document.getElementById('apList');
+  box.innerHTML = '';
+  if (err) {
+    showResult('wifiResult', 'err-box', '扫描失败：' + err);
+    box.style.display = 'none';
+    return;
+  }
+  if (!aps.length) {
+    showResult('wifiResult', 'info-box', '未扫描到 2.4GHz 接入点，请确认附近有 2.4G 信号或接好天线。');
+    box.style.display = 'none';
+    return;
+  }
+  box.style.display = 'flex';
+  aps.forEach(ap => {
+    const row = document.createElement('div');
+    row.className = 'ap-item';
+    row.onclick = () => {
+      if (ap.e) {
+        setWifiModeUi(1);
+        cSsid.value = ap.s;
+        toast(`已选企业版校园网：${ap.s}`);
+      } else {
+        setWifiModeUi(0);
+        wifiSsid.value = ap.s;
+        toast(`已选普通 WiFi：${ap.s}`);
+      }
+    };
+    const left = document.createElement('div');
+    left.className = 'ap-left';
+    const nm = document.createElement('span');
+    nm.className = 'ap-ssid';
+    nm.textContent = ap.s;
+    const badge = document.createElement('span');
+    badge.className = 'ap-badge' + (ap.e ? '' : ' psk');
+    badge.textContent = ap.e ? '企业版 802.1X' : 'PSK';
+    left.appendChild(nm);
+    left.appendChild(badge);
+    const meta = document.createElement('span');
+    meta.className = 'ap-meta';
+    meta.textContent = `CH${ap.c} · ${ap.r} dBm`;
+    row.appendChild(left);
+    row.appendChild(meta);
+    box.appendChild(row);
+  });
+}
+
 async function saveWifi() {
   const ssid = wifiSsid.value.trim();
   const pass = wifiPass.value;
   if (!ssid) { showResult('wifiResult', 'err-box', '请输入 WiFi 名称'); return; }
+  const payload = { t: 'wifi', ssid };
+  if (pass) payload.pass = pass;
   try {
-    showResult('wifiResult', 'info-box', '正在下发 WiFi 配置并连接，请稍候…');
-    await sendCtrlJson({ t: 'wifi', ssid, pass });
+    showResult('wifiResult', 'info-box', '正在下发普通 WiFi 配置并连接，请稍候…');
+    await sendCtrlJson(payload);
+    if (pass) wifiPass.value = '';
+  } catch (e) {}
+}
+
+async function saveCampusWifi() {
+  const ssid = cSsid.value.trim() || 'XMU-DORM';
+  const user = cUser.value.trim();
+  const pass = cPass.value;
+  const outer = cOuter.value.trim();
+  const srv = cSrv.value.trim();
+  if (!user) { showResult('wifiResult', 'err-box', '请输入学号 / 账号'); return; }
+  if (!pass && !devCfg.hasCPass) { showResult('wifiResult', 'err-box', '请输入校园网密码'); return; }
+  const payload = { t: 'wifi_campus', ssid, user, outer, srv };
+  if (pass) payload.pass = pass;
+  try {
+    showResult('wifiResult', 'info-box', `正在下发 ${ssid} 校园网配置，准备扫描最强 2.4G 接入点…`);
+    await sendCtrlJson(payload);
+    if (pass) cPass.value = '';
+  } catch (e) {}
+}
+
+async function uploadCampusCa() {
+  const pem = document.getElementById('cCaPem').value.trim();
+  if (!pem.includes('BEGIN CERTIFICATE')) {
+    toast('请粘贴有效的 PEM 格式 CA 证书', 2600);
+    return;
+  }
+  try {
+    const readyP = waitForEvent(m => m.ev === 'ca_ready', 5000);
+    await sendCtrlJson({ t: 'wifi_ca_begin' });
+    await readyP;
+    const step = 120;
+    for (let i = 0; i < pem.length; i += step) {
+      await sendCtrlJson({ t: 'wifi_ca_chunk', d: pem.slice(i, i + step) });
+    }
+    const doneP = waitForEvent(m => m.ev === 'ca_done' || m.ev === 'ca_err', 6000);
+    await sendCtrlJson({ t: 'wifi_ca_commit' });
+    await doneP;
+  } catch (e) {
+    toast('上传 CA 失败：' + e.message, 3000);
+  }
+}
+
+async function clearCampusCa() {
+  if (!confirm('确定清除已上传的校园网 CA 证书？')) return;
+  try { await sendCtrlJson({ t: 'wifi_ca_clear' }); document.getElementById('cCaPem').value = ''; } catch (e) {}
+}
+
+async function runNetCheck() {
+  try {
+    showResult('netCheckResult', 'info-box', '正在通过 ESP32 探测外网连通性与校园网门户…');
+    await sendCtrlJson({ t: 'net_check' });
   } catch (e) {}
 }
 
 async function clearWifi() {
-  if (!confirm('确定清除鱼缸中保存的 WiFi 配置？')) return;
+  if (!confirm('确定断开并清除当前模式的 WiFi 配置？')) return;
   try {
     await sendCtrlJson({ t: 'wifi_clear' });
     wifiPass.value = '';
-    showResult('wifiResult', 'info-box', '已清除 WiFi 配置。');
+    cPass.value = '';
+    showResult('wifiResult', 'info-box', '已断开并清除当前 WiFi 配置。');
   } catch (e) {}
 }
 
