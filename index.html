@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#050a12">
+<title>赛博鱼缸 · 蓝牙控制中心</title>
+<style>
+  :root {
+    --bg: #050a12;
+    --card: rgba(12, 23, 38, 0.86);
+    --card2: rgba(16, 31, 52, 0.72);
+    --border: rgba(0, 240, 255, 0.24);
+    --border-soft: rgba(148, 195, 235, 0.16);
+    --cyan: #00f0ff;
+    --sky: #72d7ff;
+    --magenta: #ff5de4;
+    --green: #3dffad;
+    --amber: #ffd14b;
+    --red: #ff5b73;
+    --text: #eef6ff;
+    --muted: #8fb0cc;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse 80% 45% at 15% 0%, rgba(0, 240, 255, 0.13), transparent 65%),
+      radial-gradient(ellipse 75% 40% at 90% 10%, rgba(255, 93, 228, 0.11), transparent 65%),
+      radial-gradient(ellipse 60% 45% at 50% 100%, rgba(61, 255, 173, 0.07), transparent 65%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height: 100vh;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 14px 14px 20px; }
+
+  /* Header */
+  .hero {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 14px 15px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+  .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .orb {
+    width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
+    background: linear-gradient(135deg, rgba(0,240,255,0.28), rgba(255,93,228,0.26));
+    border: 1px solid rgba(0,240,255,0.55);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 0 18px rgba(0,240,255,0.25);
+  }
+  .brand h1 { margin: 0; font-size: 16px; letter-spacing: 0.3px; white-space: nowrap; }
+  .brand .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .btn-connect {
+    border: none; border-radius: 999px; padding: 9px 15px;
+    font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+    background: linear-gradient(135deg, #00e5ff, #3b82f6);
+    color: #04101a;
+    box-shadow: 0 4px 16px rgba(0,229,255,0.34);
+    transition: transform .12s, opacity .15s;
+  }
+  .btn-connect:active { transform: scale(0.96); }
+  .btn-connect.connected {
+    background: rgba(61, 255, 173, 0.14);
+    color: var(--green);
+    border: 1px solid rgba(61, 255, 173, 0.5);
+    box-shadow: none;
+  }
+  .status-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 12px;
+  }
+  .chip {
+    background: rgba(5, 12, 22, 0.72);
+    border: 1px solid var(--border-soft);
+    border-radius: 11px; padding: 6px 7px; text-align: center; min-width: 0;
+  }
+  .chip .k { font-size: 10px; color: var(--muted); }
+  .chip .v { font-size: 11.5px; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ok { color: var(--green); }
+  .warn { color: var(--amber); }
+  .bad { color: var(--red); }
+  .cy { color: var(--cyan); }
+
+  /* Compat Banner */
+  .compat {
+    margin-top: 12px;
+    background: rgba(255, 209, 75, 0.1);
+    border: 1px solid rgba(255, 209, 75, 0.42);
+    border-radius: 14px;
+    padding: 11px 13px;
+    font-size: 12px; line-height: 1.55; color: #ffebb0;
+    display: none;
+  }
+  .compat strong { color: #fff; }
+  .compat ul { margin: 5px 0 0; padding-left: 18px; }
+
+  /* Tabs */
+  .tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    margin: 13px 0 12px;
+    background: rgba(9, 17, 30, 0.85);
+    border: 1px solid var(--border-soft);
+    border-radius: 14px; padding: 5px;
+    position: sticky; top: 8px; z-index: 20;
+    backdrop-filter: blur(12px);
+  }
+  .tab {
+    border: none; background: transparent; color: var(--muted);
+    font-size: 12px; font-weight: 600; padding: 9px 4px;
+    border-radius: 10px; cursor: pointer; transition: all .15s;
+    white-space: nowrap;
+  }
+  .tab.active {
+    background: linear-gradient(135deg, rgba(0,240,255,0.22), rgba(255,93,228,0.16));
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px rgba(0,240,255,0.45);
+  }
+
+  /* Panels */
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+    backdrop-filter: blur(10px);
+  }
+  .card h2 {
+    margin: 0 0 10px; font-size: 14px; display: flex; align-items: center;
+    justify-content: space-between; color: var(--sky);
+  }
+  .card h2 span.hint { font-size: 11px; color: var(--muted); font-weight: 500; }
+
+  /* Forms */
+  label.fl { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 5px; }
+  label.fl:first-child { margin-top: 0; }
+  input[type="text"], input[type="password"], input[type="number"], input[type="url"], select {
+    width: 100%; background: rgba(4, 10, 19, 0.85); color: var(--text);
+    border: 1px solid rgba(135, 185, 225, 0.28); border-radius: 11px;
+    padding: 10px 12px; font-size: 14px; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(0,240,255,0.16); }
+  .pwd-wrap { position: relative; }
+  .pwd-wrap input { padding-right: 44px; }
+  .pwd-eye {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    background: transparent; border: none; color: var(--muted);
+    font-size: 16px; cursor: pointer; padding: 6px 8px;
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .range-row { display: flex; align-items: center; gap: 10px; }
+  .range-row input[type="range"] { flex: 1; accent-color: var(--cyan); }
+  .range-val { font-size: 12px; color: var(--cyan); min-width: 42px; text-align: right; font-weight: 700; }
+
+  /* Buttons */
+  .btn {
+    width: 100%; border: none; border-radius: 12px; padding: 11px 14px;
+    font-size: 13.5px; font-weight: 700; cursor: pointer;
+    transition: transform .1s, opacity .15s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(135deg, #00e5ff, #2563eb);
+    color: #03101c; box-shadow: 0 4px 14px rgba(0,229,255,0.28);
+  }
+  .btn-magenta {
+    background: linear-gradient(135deg, #ff6ae7, #a855f7);
+    color: #fff; box-shadow: 0 4px 14px rgba(255,93,228,0.28);
+  }
+  .btn-soft {
+    background: rgba(114, 215, 255, 0.12); color: var(--sky);
+    border: 1px solid rgba(114, 215, 255, 0.3);
+  }
+  .btn-danger {
+    background: rgba(255, 91, 115, 0.13); color: #ff8a9b;
+    border: 1px solid rgba(255, 91, 115, 0.35);
+  }
+  .btn-active {
+    background: rgba(0, 240, 255, 0.2); color: var(--cyan);
+    border: 1px solid var(--cyan);
+  }
+  .preset-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .pill {
+    border: 1px solid rgba(114, 215, 255, 0.28);
+    background: rgba(9, 19, 34, 0.8); color: var(--muted);
+    border-radius: 999px; padding: 6px 11px; font-size: 11.5px; cursor: pointer;
+  }
+  .pill.active { color: var(--cyan); border-color: var(--cyan); background: rgba(0,240,255,0.14); }
+
+  /* Dropzone & Preview */
+  .drop {
+    border: 1.5px dashed rgba(0, 240, 255, 0.42);
+    border-radius: 14px; padding: 14px; text-align: center;
+    background: rgba(0, 240, 255, 0.04); cursor: pointer;
+    margin-bottom: 10px;
+  }
+  .drop input { display: none; }
+  .drop .ico { font-size: 26px; }
+  .drop .t1 { font-size: 13px; font-weight: 700; margin-top: 4px; color: var(--text); }
+  .drop .t2 { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  .preview-box {
+    display: flex; flex-direction: column; align-items: center;
+    background: #000; border: 1px solid rgba(0, 240, 255, 0.32);
+    border-radius: 14px; padding: 10px; margin: 10px 0;
+    box-shadow: inset 0 0 28px rgba(0, 240, 255, 0.08);
+  }
+  #previewCanvas {
+    width: 204px; height: 234px;
+    background: #000; image-rendering: pixelated;
+    border-radius: 6px;
+  }
+  .horizon { width: 180px; height: 2px; background: rgba(0,240,255,0.55); border-radius: 2px; margin-top: -1px; }
+  .meta-line { font-size: 11.5px; color: var(--muted); margin-top: 8px; text-align: center; }
+  .meta-line strong { color: var(--cyan); }
+
+  /* Progress */
+  .prog-wrap { display: none; margin-top: 10px; }
+  .prog-bar {
+    height: 11px; border-radius: 999px; background: rgba(255,255,255,0.08);
+    overflow: hidden; border: 1px solid rgba(0,240,255,0.3);
+  }
+  .prog-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    transition: width .12s linear;
+  }
+  .prog-txt { font-size: 11.5px; color: var(--sky); margin-top: 5px; display: flex; justify-content: space-between; }
+
+  /* Feedback badge */
+  .result-box {
+    margin-top: 10px; padding: 10px 12px; border-radius: 11px;
+    font-size: 12.5px; line-height: 1.5; display: none;
+    background: rgba(5, 13, 24, 0.85); border: 1px solid var(--border-soft);
+  }
+  .result-box.ok-box { border-color: rgba(61,255,173,0.45); color: var(--green); }
+  .result-box.err-box { border-color: rgba(255,91,115,0.48); color: #ff99a8; }
+  .result-box.info-box { border-color: rgba(0,240,255,0.4); color: var(--sky); }
+
+  /* Remote grids */
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .btn-sm { padding: 9px 4px; font-size: 12px; border-radius: 10px; }
+
+  /* Log */
+  details.log-box {
+    margin-top: 10px; background: var(--card); border: 1px solid var(--border-soft);
+    border-radius: 14px; overflow: hidden;
+  }
+  details.log-box summary {
+    padding: 10px 14px; font-size: 12px; color: var(--muted); cursor: pointer;
+    list-style: none; display: flex; justify-content: space-between;
+  }
+  #logOut {
+    margin: 0; padding: 10px 12px; max-height: 190px; overflow-y: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+    line-height: 1.45; color: #9be8ff; background: #03070d;
+    border-top: 1px solid var(--border-soft); white-space: pre-wrap; word-break: break-all;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(10, 24, 42, 0.96); color: var(--text);
+    border: 1px solid var(--cyan); border-radius: 999px;
+    padding: 9px 18px; font-size: 13px; font-weight: 600;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+    opacity: 0; pointer-events: none; transition: all .2s; z-index: 99;
+    max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .hint-note { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Header -->
+  <div class="hero">
+    <div class="hero-top">
+      <div class="brand">
+        <div class="orb">✨</div>
+        <div>
+          <h1>赛博鱼缸 · 蓝牙控制</h1>
+          <div class="sub">XIAO ESP32-S3 · 棱镜全息桌宠 <span id="fwBadge">v2.0</span></div>
+        </div>
+      </div>
+      <button id="btnConnect" class="btn-connect" onclick="toggleBle()">连接蓝牙</button>
+    </div>
+
+    <div class="status-strip">
+      <div class="chip"><div class="k">蓝牙</div><div class="v warn" id="stBle">未连接</div></div>
+      <div class="chip"><div class="k">WiFi</div><div class="v" id="stWifi">--</div></div>
+      <div class="chip"><div class="k">API</div><div class="v" id="stApi">--</div></div>
+      <div class="chip"><div class="k">宠物</div><div class="v cy" id="stPet">草帽女孩</div></div>
+    </div>
+  </div>
+
+  <!-- Web Bluetooth availability hint -->
+  <div id="compatBanner" class="compat">
+    <strong>当前浏览器不支持网页蓝牙（Web Bluetooth）</strong>，你仍可先预览/转换宠物图片，连接蓝牙请使用：
+    <ul>
+      <li><strong>iPhone</strong>：App Store 免费下载 <strong>Bluefy</strong> 浏览器，直接打开当前网页链接</li>
+      <li><strong>Android</strong>：使用 <strong>Chrome / Edge</strong> 打开当前 HTTPS 网页链接</li>
+      <li><strong>电脑</strong>：使用 <strong>Chrome / Edge</strong> 打开当前网页链接</li>
+    </ul>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" data-tab="pet" onclick="switchTab('pet')">🐾 宠物</button>
+    <button class="tab" data-tab="wifi" onclick="switchTab('wifi')">📶 网络</button>
+    <button class="tab" data-tab="api" onclick="switchTab('api')">🔑 API</button>
+    <button class="tab" data-tab="ctl" onclick="switchTab('ctl')">🎛️ 遥控</button>
+  </div>
+
+  <!-- TAB 1: PET UPLOAD -->
+  <section id="tab-pet" class="panel active">
+    <div class="card">
+      <h2>当前显示宠物 <span class="hint" id="customPetInfo">未上传自定义宠物</span></h2>
+      <div class="row3">
+        <button id="btnModeBuiltin" class="btn btn-soft btn-sm btn-active" onclick="setPetMode(0)">草帽女孩</button>
+        <button id="btnModeCustom" class="btn btn-soft btn-sm" onclick="setPetMode(1)">自定义宠物</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteCustomPet()">删除自定义</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>上传新宠物图片 / 动图 <span class="hint">自动转纯黑全息底</span></h2>
+
+      <div class="preset-bar">
+        <button class="pill active" data-upmode="single" onclick="setUpMode('single')">单图 / GIF 动图</button>
+        <button class="pill" data-upmode="multi" onclick="setUpMode('multi')">多图合成动画</button>
+        <button class="pill" data-upmode="sheet" onclick="setUpMode('sheet')">精灵图网格切片</button>
+      </div>
+
+      <label class="drop" id="dropLabel">
+        <input id="fileInput" type="file" accept="image/*" multiple onchange="onFilesPicked(this.files)">
+        <div class="ico">🖼️</div>
+        <div class="t1" id="dropTitle">点击选择宠物图片（PNG / WebP / JPG / GIF）</div>
+        <div class="t2" id="dropSub">支持透明底直传，也支持白底/黑底/纯色背景自动抠图</div>
+      </label>
+
+      <div id="sheetOpts" class="row3" style="display:none; margin-bottom:10px;">
+        <div>
+          <label class="fl">列数 Cols</label>
+          <input id="sheetCols" type="number" min="1" max="16" value="4" onchange="reprocessSource()">
+        </div>
+        <div>
+          <label class="fl">行数 Rows</label>
+          <input id="sheetRows" type="number" min="1" max="16" value="2" onchange="reprocessSource()">
+        </div>
+        <div>
+          <label class="fl">最多帧数</label>
+          <input id="sheetMax" type="number" min="1" max="32" value="16" onchange="reprocessSource()">
+        </div>
+      </div>
+
+      <div class="row2">
+        <div>
+          <label class="fl">抠图方式</label>
+          <select id="cutMode" onchange="reprocessSource()">
+            <option value="alpha">保留原透明通道（推荐）</option>
+            <option value="auto">自动抠纯色背景（四角采样）</option>
+            <option value="black">抠除黑色背景</option>
+            <option value="white">抠除白色背景</option>
+          </select>
+        </div>
+        <div>
+          <label class="fl">播放方式</label>
+          <select id="animMode" onchange="reencodeOnly()">
+            <option value="0">原地悬浮呼吸</option>
+            <option value="1">左右巡游漫步</option>
+            <option value="2">原地居中静止</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="fl">抠图容差（仅抠图模式生效）</label>
+      <div class="range-row">
+        <input id="cutTol" type="range" min="0" max="100" value="32" oninput="cutTolVal.textContent=this.value" onchange="reprocessSource()">
+        <span class="range-val" id="cutTolVal">32</span>
+      </div>
+
+      <div class="row2">
+        <div>
+          <label class="fl">缩放比例</label>
+          <div class="range-row">
+            <input id="petScale" type="range" min="50" max="130" value="100" oninput="petScaleVal.textContent=this.value+'%'" onchange="reprocessSource()">
+            <span class="range-val" id="petScaleVal">100%</span>
+          </div>
+        </div>
+        <div>
+          <label class="fl">帧率 FPS</label>
+          <div class="range-row">
+            <input id="petFps" type="range" min="2" max="15" value="8" oninput="petFpsVal.textContent=this.value+' fps'" onchange="reencodeOnly()">
+            <span class="range-val" id="petFpsVal">8 fps</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="preview-box">
+        <canvas id="previewCanvas" width="136" height="156"></canvas>
+        <div class="horizon"></div>
+        <div class="meta-line" id="encodeMeta">等待选择图片… 编码上限 <strong>512 KB</strong>（最多 32 帧）</div>
+      </div>
+
+      <div class="row2">
+        <button id="btnUploadPet" class="btn btn-magenta" disabled onclick="uploadEncodedPet()">🚀 蓝牙上传到鱼缸</button>
+        <button id="btnAbortPet" class="btn btn-danger" style="display:none;" onclick="abortUpload()">取消上传</button>
+      </div>
+
+      <div id="uploadProgWrap" class="prog-wrap">
+        <div class="prog-bar"><div id="uploadProgFill" class="prog-fill"></div></div>
+        <div class="prog-txt"><span id="uploadProgPct">0%</span><span id="uploadProgSpd">-- KB/s</span></div>
+      </div>
+      <div id="petResult" class="result-box"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: WIFI -->
+  <section id="tab-wifi" class="panel">
+    <div class="card">
+      <h2>WiFi 配网 <span class="hint">仅支持 2.4GHz WiFi</span></h2>
+      <label class="fl">WiFi 名称 (SSID)</label>
+      <input id="wifiSsid" type="text" placeholder="例如：Home_2.4G" autocomplete="off">
+
+      <label class="fl">WiFi 密码</label>
+      <div class="pwd-wrap">
+        <input id="wifiPass" type="password" placeholder="输入密码（不会在蓝牙状态中回传明文）" autocomplete="off">
+        <button class="pwd-eye" type="button" onclick="toggleEye('wifiPass', this)">👁</button>
+      </div>
+
+      <div style="height:12px;"></div>
+      <button class="btn btn-primary" onclick="saveWifi()">📶 保存并连接 WiFi</button>
+      <div style="height:8px;"></div>
+      <button class="btn btn-danger" onclick="clearWifi()">清除已保存的 WiFi</button>
+      <div id="wifiResult" class="result-box"></div>
+      <div class="hint-note">说明：ESP32-S3 保存后会写入板载 Flash（NVS），断电不丢失；连接成功后可直接在「API」页测试 DeepSeek 连通性。</div>
+    </div>
+  </section>
+
+  <!-- TAB 3: API -->
+  <section id="tab-api" class="panel">
+    <div class="card">
+      <h2>AI API 配置 <span class="hint">安全存于板载 NVS</span></h2>
+      <div class="preset-bar">
+        <button class="pill active" onclick="applyApiPreset('ds_chat', this)">DeepSeek 官方</button>
+        <button class="pill" onclick="applyApiPreset('ds_flash', this)">DeepSeek Flash</button>
+        <button class="pill" onclick="applyApiPreset('openai', this)">OpenAI 兼容</button>
+      </div>
+
+      <label class="fl">API Key</label>
+      <div class="pwd-wrap">
+        <input id="apiKey" type="password" placeholder="sk-..." autocomplete="off">
+        <button class="pwd-eye" type="button" onclick="toggleEye('apiKey', this)">👁</button>
+      </div>
+
+      <label class="fl">API Base URL</label>
+      <input id="apiUrl" type="url" value="https://api.deepseek.com" placeholder="https://api.deepseek.com">
+
+      <div class="row2">
+        <div>
+          <label class="fl">对话模型 Model</label>
+          <input id="apiModel" type="text" value="deepseek-chat" placeholder="deepseek-chat">
+        </div>
+        <div>
+          <label class="fl">音色 Voice</label>
+          <input id="apiVoice" type="text" value="stella" placeholder="stella">
+        </div>
+      </div>
+
+      <div style="height:12px;"></div>
+      <div class="row2">
+        <button class="btn btn-primary" onclick="saveApi()">💾 保存 API 配置</button>
+        <button class="btn btn-magenta" onclick="testApi()">🧪 测试连通性</button>
+      </div>
+      <div style="height:8px;"></div>
+      <button class="btn btn-danger" onclick="clearApi()">清除已保存的 API Key</button>
+      <div id="apiResult" class="result-box"></div>
+      <div class="hint-note">安全提示：板子回传状态时只返回脱敏后的 Key（如 <code>sk-****1a2b</code>）；留空 API Key 点击保存可只修改 URL/模型而不覆盖现有 Key。</div>
+    </div>
+  </section>
+
+  <!-- TAB 4: REMOTE CONTROL -->
+  <section id="tab-ctl" class="panel">
+    <div class="card">
+      <h2>页面切换</h2>
+      <div class="grid4">
+        <button class="btn btn-soft btn-sm page-btn" data-p="0" onclick="sendCtl('page',0)">宠物页</button>
+        <button class="btn btn-soft btn-sm page-btn" data-p="1" onclick="sendCtl('page',1)">AI额度</button>
+        <button class="btn btn-soft btn-sm page-btn" data-p="2" onclick="sendCtl('page',2)">PC/服</button>
+        <button class="btn btn-soft btn-sm page-btn" data-p="3" onclick="sendCtl('page',3)">时钟天气</button>
+      </div>
+      <div style="height:10px;"></div>
+      <button class="btn btn-magenta" onclick="sendCtl('pet',1)">💖 摸头互动（跳跃 + 冒爱心）</button>
+    </div>
+
+    <div class="card">
+      <h2>屏幕亮度与方向</h2>
+      <label class="fl">背光亮度</label>
+      <div class="grid5">
+        <button class="btn btn-soft btn-sm bri-btn" data-b="255" onclick="sendCtl('bri',255)">100%</button>
+        <button class="btn btn-soft btn-sm bri-btn" data-b="190" onclick="sendCtl('bri',190)">75%</button>
+        <button class="btn btn-soft btn-sm bri-btn" data-b="115" onclick="sendCtl('bri',115)">45%</button>
+        <button class="btn btn-soft btn-sm bri-btn" data-b="45" onclick="sendCtl('bri',45)">18%</button>
+        <button class="btn btn-soft btn-sm bri-btn" data-b="0" onclick="sendCtl('bri',0)">息屏</button>
+      </div>
+      <label class="fl">屏幕旋转</label>
+      <div class="grid4">
+        <button class="btn btn-soft btn-sm rot-btn" data-r="0" onclick="sendCtl('rot',0)">0°</button>
+        <button class="btn btn-soft btn-sm rot-btn" data-r="1" onclick="sendCtl('rot',1)">90°</button>
+        <button class="btn btn-soft btn-sm rot-btn" data-r="2" onclick="sendCtl('rot',2)">180°</button>
+        <button class="btn btn-soft btn-sm rot-btn" data-r="3" onclick="sendCtl('rot',3)">270°</button>
+      </div>
+      <div style="height:10px;"></div>
+      <div class="row2">
+        <button id="btnMirror" class="btn btn-soft btn-sm" onclick="toggleMirror()">棱镜镜像：关</button>
+        <button id="btnAuto" class="btn btn-soft btn-sm" onclick="toggleAuto()">自动轮播：关</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>访问地址说明 <span class="hint">直连蓝牙 · 无需外网服务</span></h2>
+      <div class="hint-note" style="margin-top:0;">
+        <div>当前页面： <code id="curUrlText"></code></div>
+        <div style="margin-top:4px;"><strong>iPhone</strong>：请用 App Store 免费下载的 <strong>Bluefy</strong> 浏览器打开本链接</div>
+        <div style="margin-top:4px;"><strong>Android / 电脑</strong>：请直接用 <strong>Chrome / Edge</strong> 打开本链接</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Collapsible Log -->
+  <details class="log-box">
+    <summary><span>通信日志（已自动脱敏 Key / 密码）</span><span onclick="event.stopPropagation(); clearLog();" style="color:var(--sky);">清空</span></summary>
+    <pre id="logOut"></pre>
+  </details>
+
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+const SVC_UUID  = '7c4f0001-9a2e-4f10-8b3a-5d2e1a9c0001';
+const CTRL_UUID = '7c4f0002-9a2e-4f10-8b3a-5d2e1a9c0001';
+const PET_UUID  = '7c4f0003-9a2e-4f10-8b3a-5d2e1a9c0001';
+const STAT_UUID = '7c4f0004-9a2e-4f10-8b3a-5d2e1a9c0001';
+
+const PET_W = 136, PET_H = 156, MAX_PET_BYTES = 512 * 1024;
+const CHUNK_PAYLOAD = 176; // 4-byte offset + 176 payload = 180 B (fits iOS Bluefy 185 B MTU!)
+
+let bleDev = null, ctrlChar = null, petChar = null, statChar = null;
+let bleConnected = false;
+let rxTextBuf = '';
+let devCfg = { mirror: 0, auto: 0, page: 0, rot: 1, bri: 255, hasPet: 0, petMode: 0, hasKey: 0, keyMask: '' };
+let waiters = []; // { match, resolve, reject, timer }
+
+let upMode = 'single';
+let rawFiles = [];
+let rawFrames = [];      // Array of HTMLCanvasElement / ImageData sources (cropped/scaled RGBA 136x156)
+let encodedCpet = null;  // Uint8Array
+let encodedCrc = 0;
+let previewPal = [];     // Array of [r,g,b]
+let previewIdxFrames = []; // Array of Uint8Array(136*156)
+let previewTimer = null;
+let previewIdx = 0;
+let uploadingFlag = false;
+let abortFlag = false;
+
+const textEnc = new TextEncoder();
+const textDec = new TextDecoder();
+
+// ---------- Init ----------
+document.getElementById('curUrlText').textContent = location.href;
+if (!navigator.bluetooth) {
+  document.getElementById('compatBanner').style.display = 'block';
+}
+drawEmptyPreview();
+
+function toast(msg, ms = 2200) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+function redactJson(s) {
+  return String(s)
+    .replace(/"k":"[^"]*"/g, '"k":"***"')
+    .replace(/"pass":"[^"]*"/g, '"pass":"***"');
+}
+
+function logMsg(prefix, text) {
+  const out = document.getElementById('logOut');
+  const ts = new Date().toTimeString().slice(0, 8);
+  out.textContent += `[${ts}] ${prefix} ${redactJson(text)}\n`;
+  if (out.textContent.length > 16000) {
+    out.textContent = out.textContent.slice(-12000);
+  }
+  out.scrollTop = out.scrollHeight;
+}
+function clearLog() { document.getElementById('logOut').textContent = ''; }
+
+function showResult(id, cls, msg) {
+  const el = document.getElementById(id);
+  el.className = 'result-box ' + cls;
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+}
+
+function toggleEye(id, btn) {
+  const inp = document.getElementById(id);
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  btn.textContent = show ? '🙈' : '👁';
+}
+
+function applyApiPreset(kind, pill) {
+  pill.parentElement.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
+  pill.classList.add('active');
+  if (kind === 'ds_chat') {
+    apiUrl.value = 'https://api.deepseek.com';
+    apiModel.value = 'deepseek-chat';
+    apiVoice.value = 'stella';
+  } else if (kind === 'ds_flash') {
+    apiUrl.value = 'https://api.deepseek.com';
+    apiModel.value = 'deepseek-flash';
+    apiVoice.value = 'stella';
+  } else {
+    apiUrl.value = 'https://api.openai.com';
+    apiModel.value = 'gpt-4o-mini';
+    apiVoice.value = 'alloy';
+  }
+}
+
+// ---------- BLE Connection ----------
+async function toggleBle() {
+  if (bleConnected && bleDev && bleDev.gatt.connected) {
+    bleDev.gatt.disconnect();
+    return;
+  }
+  if (!navigator.bluetooth) {
+    toast('当前浏览器不支持网页蓝牙，请看顶部提示', 3000);
+    document.getElementById('compatBanner').style.display = 'block';
+    return;
+  }
+  try {
+    setBleState('连接中…', 'warn');
+    bleDev = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [SVC_UUID] }],
+      optionalServices: [SVC_UUID]
+    });
+    bleDev.addEventListener('gattserverdisconnected', onDisconnected);
+    const server = await bleDev.gatt.connect();
+    const svc = await server.getPrimaryService(SVC_UUID);
+    ctrlChar = await svc.getCharacteristic(CTRL_UUID);
+    petChar  = await svc.getCharacteristic(PET_UUID);
+    statChar = await svc.getCharacteristic(STAT_UUID);
+
+    await statChar.startNotifications();
+    statChar.addEventListener('characteristicvaluechanged', onStatusNotify);
+
+    bleConnected = true;
+    rxTextBuf = '';
+    setBleState('已连接', 'ok');
+    btnConnect.textContent = '断开蓝牙';
+    btnConnect.classList.add('connected');
+    logMsg('BLE', 'Connected: ' + (bleDev.name || 'CyberFishtank-XIAO'));
+    toast('蓝牙连接成功！');
+    updateUploadBtn();
+    setTimeout(() => sendCtrlJson({ t: 'get_cfg' }).catch(() => {}), 150);
+  } catch (e) {
+    setBleState('未连接', 'warn');
+    if (e && e.name !== 'NotFoundError') {
+      logMsg('ERR', 'BLE connect failed: ' + e.message);
+      toast('连接失败：' + e.message, 3200);
+    }
+  }
+}
+
+function onDisconnected() {
+  bleConnected = false;
+  ctrlChar = petChar = statChar = null;
+  setBleState('已断开', 'bad');
+  btnConnect.textContent = '连接蓝牙';
+  btnConnect.classList.remove('connected');
+  logMsg('BLE', 'Disconnected');
+  updateUploadBtn();
+  if (uploadingFlag) {
+    uploadingFlag = false;
+    btnAbortPet.style.display = 'none';
+    showResult('petResult', 'err-box', '蓝牙已断开，上传中断。请重连后重试。');
+  }
+}
+
+function setBleState(txt, cls) {
+  const el = document.getElementById('stBle');
+  el.textContent = txt;
+  el.className = 'v ' + cls;
+}
+
+function onStatusNotify(ev) {
+  const chunk = textDec.decode(ev.target.value);
+  rxTextBuf += chunk;
+  let nl;
+  while ((nl = rxTextBuf.indexOf('\n')) >= 0) {
+    const line = rxTextBuf.slice(0, nl).trim();
+    rxTextBuf = rxTextBuf.slice(nl + 1);
+    if (line) handleDeviceJson(line);
+  }
+}
+
+function handleDeviceJson(line) {
+  logMsg('RX', line);
+  let msg;
+  try { msg = JSON.parse(line); } catch { return; }
+
+  if (msg.ev === 'cfg') {
+    devCfg = Object.assign(devCfg, msg);
+    applyCfgToUi(msg);
+  } else if (msg.ev === 'wifi') {
+    if (msg.st === 'ok') {
+      devCfg.wifi = 2; devCfg.ip = msg.ip; devCfg.rssi = msg.rssi;
+      showResult('wifiResult', 'ok-box', `✅ WiFi 已连接！IP: ${msg.ip}（信号 ${msg.rssi} dBm）`);
+      updateTopChips();
+    } else {
+      devCfg.wifi = 3;
+      showResult('wifiResult', 'err-box', `❌ WiFi 连接失败（${msg.msg || ('code ' + msg.code)}）`);
+      updateTopChips();
+    }
+  } else if (msg.ev === 'api_test') {
+    if (msg.ok) {
+      const extra = msg.bal ? `余额：${msg.bal}` : (msg.msg || 'HTTP ' + msg.http);
+      showResult('apiResult', 'ok-box', `✅ API 连通正常！${extra}`);
+    } else {
+      showResult('apiResult', 'err-box', `❌ API 测试失败：${msg.msg || ('HTTP ' + msg.http)}`);
+    }
+  } else if (msg.ev === 'pet_err') {
+    showResult('petResult', 'err-box', `❌ ${msg.msg || '宠物操作失败'}`);
+  } else if (msg.ev === 'pet_done') {
+    showResult('petResult', 'ok-box', `✅ 上传成功！${msg.frames} 帧，${(msg.size / 1024).toFixed(1)} KB，已保存至 Flash 并切换显示`);
+    toast('自定义宠物上传成功！🎉');
+  }
+
+  for (let i = waiters.length - 1; i >= 0; i--) {
+    const w = waiters[i];
+    if (w.match(msg)) {
+      clearTimeout(w.timer);
+      waiters.splice(i, 1);
+      w.resolve(msg);
+    }
+  }
+}
+
+function waitForEvent(matchFn, timeoutMs = 8000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      waiters = waiters.filter(x => x.timer !== timer);
+      reject(new Error('等待设备响应超时'));
+    }, timeoutMs);
+    waiters.push({ match: matchFn, resolve, reject, timer });
+  });
+}
+
+async function writeChunked(char, u8, maxBytes) {
+  for (let i = 0; i < u8.length; i += maxBytes) {
+    const slice = u8.slice(i, Math.min(u8.length, i + maxBytes));
+    if (char.writeValueWithResponse) await char.writeValueWithResponse(slice);
+    else await char.writeValue(slice);
+  }
+}
+
+async function sendCtrlJson(obj) {
+  if (!bleConnected || !ctrlChar) {
+    toast('请先点击右上角「连接蓝牙」', 2200);
+    throw new Error('BLE not connected');
+  }
+  const s = JSON.stringify(obj) + '\n';
+  logMsg('TX', s.trim());
+  await writeChunked(ctrlChar, textEnc.encode(s), 160);
+}
+
+function applyCfgToUi(c) {
+  if (c.fw) document.getElementById('fwBadge').textContent = 'v' + c.fw;
+  if (typeof c.ssid === 'string' && document.activeElement !== wifiSsid) wifiSsid.value = c.ssid;
+  if (c.apiUrl && document.activeElement !== apiUrl) apiUrl.value = c.apiUrl;
+  if (c.apiModel && document.activeElement !== apiModel) apiModel.value = c.apiModel;
+  if (c.apiVoice && document.activeElement !== apiVoice) apiVoice.value = c.apiVoice;
+  apiKey.placeholder = c.hasKey ? `已保存 ${c.keyMask || '****'}（留空不修改）` : 'sk-...';
+
+  document.querySelectorAll('.page-btn').forEach(b => b.classList.toggle('btn-active', Number(b.dataset.p) === c.page));
+  document.querySelectorAll('.rot-btn').forEach(b => b.classList.toggle('btn-active', Number(b.dataset.r) === c.rot));
+  document.querySelectorAll('.bri-btn').forEach(b => b.classList.toggle('btn-active', Number(b.dataset.b) === c.bri));
+
+  btnMirror.textContent = `棱镜镜像：${c.mirror ? '开' : '关'}`;
+  btnMirror.classList.toggle('btn-active', !!c.mirror);
+  btnAuto.textContent = `自动轮播：${c.auto ? '开' : '关'}`;
+  btnAuto.classList.toggle('btn-active', !!c.auto);
+
+  btnModeBuiltin.classList.toggle('btn-active', c.petMode === 0);
+  btnModeCustom.classList.toggle('btn-active', c.petMode === 1);
+  document.getElementById('customPetInfo').textContent = c.hasPet
+    ? `已存 ${c.petW}×${c.petH} · ${c.petFrames}帧 · ${(c.petSize / 1024).toFixed(1)}KB`
+    : '未上传自定义宠物';
+  updateTopChips();
+}
+
+function updateTopChips() {
+  const wf = document.getElementById('stWifi');
+  if (devCfg.wifi === 2) { wf.textContent = devCfg.ip || '已连接'; wf.className = 'v ok'; }
+  else if (devCfg.wifi === 1) { wf.textContent = '连接中'; wf.className = 'v warn'; }
+  else if (devCfg.wifi === 3) { wf.textContent = '失败'; wf.className = 'v bad'; }
+  else { wf.textContent = '未连接'; wf.className = 'v'; }
+
+  const ap = document.getElementById('stApi');
+  if (devCfg.hasKey) { ap.textContent = devCfg.keyMask || '已配置'; ap.className = 'v ok'; }
+  else { ap.textContent = '未填'; ap.className = 'v warn'; }
+
+  const pt = document.getElementById('stPet');
+  pt.textContent = (devCfg.petMode === 1 && devCfg.hasPet) ? '自定义' : '草帽女孩';
+}
+
+// ---------- WiFi / API / Remote actions ----------
+async function saveWifi() {
+  const ssid = wifiSsid.value.trim();
+  const pass = wifiPass.value;
+  if (!ssid) { showResult('wifiResult', 'err-box', '请输入 WiFi 名称'); return; }
+  try {
+    showResult('wifiResult', 'info-box', '正在下发 WiFi 配置并连接，请稍候…');
+    await sendCtrlJson({ t: 'wifi', ssid, pass });
+  } catch (e) {}
+}
+
+async function clearWifi() {
+  if (!confirm('确定清除鱼缸中保存的 WiFi 配置？')) return;
+  try {
+    await sendCtrlJson({ t: 'wifi_clear' });
+    wifiPass.value = '';
+    showResult('wifiResult', 'info-box', '已清除 WiFi 配置。');
+  } catch (e) {}
+}
+
+async function saveApi() {
+  const k = apiKey.value.trim();
+  const url = apiUrl.value.trim();
+  const model = apiModel.value.trim();
+  const voice = apiVoice.value.trim();
+  if (!url) { showResult('apiResult', 'err-box', '请填写 API Base URL'); return; }
+  const payload = { t: 'api', url, model, voice };
+  if (k) payload.k = k;
+  try {
+    await sendCtrlJson(payload);
+    if (k) apiKey.value = '';
+    showResult('apiResult', 'ok-box', '✅ API 配置已写入鱼缸 Flash（NVS）');
+    toast('API 配置已保存');
+  } catch (e) {}
+}
+
+async function testApi() {
+  try {
+    showResult('apiResult', 'info-box', '正在让 ESP32 通过 WiFi 测试 API 连通性…');
+    await sendCtrlJson({ t: 'api_test' });
+  } catch (e) {}
+}
+
+async function clearApi() {
+  if (!confirm('确定清除鱼缸中保存的 API Key？')) return;
+  try {
+    await sendCtrlJson({ t: 'api_clear' });
+    apiKey.value = '';
+    showResult('apiResult', 'info-box', '已清除 API Key。');
+  } catch (e) {}
+}
+
+async function sendCtl(cmd, v) {
+  try { await sendCtrlJson({ t: 'ctl', cmd, v }); } catch (e) {}
+}
+async function toggleMirror() { await sendCtl('mirror', devCfg.mirror ? 0 : 1); }
+async function toggleAuto() { await sendCtl('auto', devCfg.auto ? 0 : 1); }
+async function setPetMode(m) { await sendCtl('pet_mode', m); }
+async function deleteCustomPet() {
+  if (!confirm('确定删除鱼缸中保存的自定义宠物并切回草帽女孩？')) return;
+  await sendCtl('pet_del', 1);
+}
+
+// ---------- Pet Image Processing & CPET v1 Encoder ----------
+function setUpMode(m) {
+  upMode = m;
+  document.querySelectorAll('[data-upmode]').forEach(b => b.classList.toggle('active', b.dataset.upmode === m));
+  document.getElementById('sheetOpts').style.display = (m === 'sheet') ? 'grid' : 'none';
+  if (m === 'single') {
+    dropTitle.textContent = '点击选择宠物图片（PNG / WebP / JPG / GIF）';
+    dropSub.textContent = 'GIF 动图支持自动拆帧；静态图自动叠加悬浮呼吸/漫步动画';
+  } else if (m === 'multi') {
+    dropTitle.textContent = '点击一次选择多张图片（2–24 张）';
+    dropSub.textContent = '按文件名顺序合成为连续动画';
+  } else {
+    dropTitle.textContent = '点击选择精灵图（Sprite Sheet）';
+    dropSub.textContent = '按下方设置的列数 × 行数自动均匀切帧';
+  }
+  if (rawFiles.length) reprocessSource();
+}
+
+async function onFilesPicked(fileList) {
+  if (!fileList || !fileList.length) return;
+  rawFiles = Array.from(fileList).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  if (rawFiles.length > 1 && upMode === 'single') {
+    setUpMode('multi');
+    return;
+  }
+  await reprocessSource();
+}
+
+function loadImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('无法读取图片')); };
+    img.src = url;
+  });
+}
+
+async function extractGifFrames(file, maxFrames = 24) {
+  if (typeof ImageDecoder === 'undefined') return null;
+  try {
+    const buf = await file.arrayBuffer();
+    const decoder = new ImageDecoder({ data: buf, type: file.type || 'image/gif' });
+    await decoder.tracks.ready;
+    const count = Math.min(maxFrames, decoder.tracks.selectedTrack.frameCount || 1);
+    if (count <= 1) return null;
+    const frames = [];
+    for (let i = 0; i < count; i++) {
+      const res = await decoder.decode({ frameIndex: i });
+      const bmp = res.image;
+      const cv = document.createElement('canvas');
+      cv.width = bmp.displayWidth || bmp.codedWidth;
+      cv.height = bmp.displayHeight || bmp.codedHeight;
+      cv.getContext('2d').drawImage(bmp, 0, 0);
+      if (bmp.close) bmp.close();
+      frames.push(cv);
+    }
+    if (decoder.close) decoder.close();
+    return frames;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function reprocessSource() {
+  if (!rawFiles.length) return;
+  try {
+    document.getElementById('encodeMeta').textContent = '正在处理并编码…';
+    let sources = [];
+
+    if (upMode === 'multi' && rawFiles.length >= 1) {
+      const pick = rawFiles.slice(0, 24);
+      for (const f of pick) sources.push(await loadImageFile(f));
+    } else if (upMode === 'sheet') {
+      const img = await loadImageFile(rawFiles[0]);
+      const cols = Math.max(1, Math.min(16, parseInt(sheetCols.value) || 1));
+      const rows = Math.max(1, Math.min(16, parseInt(sheetRows.value) || 1));
+      const maxF = Math.max(1, Math.min(32, parseInt(sheetMax.value) || cols * rows));
+      const cw = Math.floor(img.width / cols);
+      const ch = Math.floor(img.height / rows);
+      for (let r = 0; r < rows && sources.length < maxF; r++) {
+        for (let c = 0; c < cols && sources.length < maxF; c++) {
+          const cv = document.createElement('canvas');
+          cv.width = cw; cv.height = ch;
+          cv.getContext('2d').drawImage(img, c * cw, r * ch, cw, ch, 0, 0, cw, ch);
+          sources.push(cv);
+        }
+      }
+    } else {
+      const f = rawFiles[0];
+      if ((f.type === 'image/gif' || /\.gif$/i.test(f.name)) && typeof ImageDecoder !== 'undefined') {
+        const gf = await extractGifFrames(f, 24);
+        if (gf && gf.length > 1) sources = gf;
+      }
+      if (!sources.length) sources.push(await loadImageFile(f));
+    }
+
+    const mode = cutMode.value;
+    const tol = parseInt(cutTol.value) || 32;
+    const scalePct = (parseInt(petScale.value) || 100) / 100.0;
+
+    rawFrames = sources.map(src => renderToStageRgba(src, mode, tol, scalePct));
+    reencodeOnly();
+  } catch (e) {
+    showResult('petResult', 'err-box', '图片处理失败：' + e.message);
+  }
+}
+
+function renderToStageRgba(src, cutMode, tol, scalePct) {
+  const sw = src.width, sh = src.height;
+  // First draw source to temp canvas for optional background removal
+  const tmp = document.createElement('canvas');
+  tmp.width = sw; tmp.height = sh;
+  const tctx = tmp.getContext('2d', { willReadFrequently: true });
+  tctx.drawImage(src, 0, 0);
+
+  if (cutMode !== 'alpha') {
+    const imgd = tctx.getImageData(0, 0, sw, sh);
+    const d = imgd.data;
+    const thr = tol * 3.0; // RGB Manhattan distance
+    if (cutMode === 'black') {
+      const bThr = tol * 2.2;
+      for (let i = 0; i < d.length; i += 4) {
+        const mx = Math.max(d[i], d[i+1], d[i+2]);
+        if (mx <= bThr) d[i+3] = 0;
+        else if (mx <= bThr + 18) d[i+3] = Math.round(d[i+3] * (mx - bThr) / 18);
+      }
+    } else if (cutMode === 'white') {
+      const wThr = tol * 2.6;
+      for (let i = 0; i < d.length; i += 4) {
+        const dist = (255 - d[i]) + (255 - d[i+1]) + (255 - d[i+2]);
+        if (dist <= wThr) d[i+3] = 0;
+      }
+    } else if (cutMode === 'auto') {
+      // Sample 4 corners average for uniform background key
+      const pts = [[0,0], [sw-1,0], [0,sh-1], [sw-1,sh-1]];
+      let br = 0, bg = 0, bb = 0;
+      for (const [x, y] of pts) {
+        const k = (y * sw + x) * 4;
+        br += d[k]; bg += d[k+1]; bb += d[k+2];
+      }
+      br /= 4; bg /= 4; bb /= 4;
+      for (let i = 0; i < d.length; i += 4) {
+        const dist = Math.abs(d[i]-br) + Math.abs(d[i+1]-bg) + Math.abs(d[i+2]-bb);
+        if (dist <= thr) d[i+3] = 0;
+      }
+    }
+    tctx.putImageData(imgd, 0, 0);
+  }
+
+  // Fit cleanly inside 136x156, bottom-aligned feet
+  const fit = Math.min(PET_W / sw, PET_H / sh) * scalePct;
+  const dw = Math.max(1, Math.min(PET_W, Math.round(sw * fit)));
+  const dh = Math.max(1, Math.min(PET_H, Math.round(sh * fit)));
+  const ox = Math.floor((PET_W - dw) / 2);
+  const oy = PET_H - dh;
+
+  const out = document.createElement('canvas');
+  out.width = PET_W; out.height = PET_H;
+  const octx = out.getContext('2d', { willReadFrequently: true });
+  octx.clearRect(0, 0, PET_W, PET_H);
+  octx.imageSmoothingEnabled = true;
+  octx.imageSmoothingQuality = 'high';
+  octx.drawImage(tmp, 0, 0, sw, sh, ox, oy, dw, dh);
+
+  // Premultiply onto pure #000000 so prism edges NEVER get white halos!
+  const outImg = octx.getImageData(0, 0, PET_W, PET_H);
+  const p = outImg.data;
+  for (let i = 0; i < p.length; i += 4) {
+    const a = p[i+3];
+    if (a < 48) { p[i] = 0; p[i+1] = 0; p[i+2] = 0; p[i+3] = 0; }
+    else {
+      const f = a / 255.0;
+      p[i]   = Math.min(255, Math.round(p[i]   * f));
+      p[i+1] = Math.min(255, Math.round(p[i+1] * f));
+      p[i+2] = Math.min(255, Math.round(p[i+2] * f));
+      p[i+3] = 255;
+    }
+  }
+  return outImg;
+}
+
+// Fast Median-Cut 255-color palette quantizer (index 0 = transparent)
+function buildMedianCutPalette(rgbaFrames, maxColors = 255) {
+  const samples = [];
+  for (const img of rgbaFrames) {
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i+3] >= 48) samples.push([d[i], d[i+1], d[i+2]]);
+    }
+  }
+  if (!samples.length) return [[0,0,0]];
+  const maxSample = 22000;
+  let pool = samples;
+  if (samples.length > maxSample) {
+    const step = Math.ceil(samples.length / maxSample);
+    pool = [];
+    for (let i = 0; i < samples.length; i += step) pool.push(samples[i]);
+  }
+  let boxes = [pool];
+  while (boxes.length < maxColors) {
+    let bestIdx = -1, bestRange = -1, bestCh = 0;
+    for (let bi = 0; bi < boxes.length; bi++) {
+      const b = boxes[bi];
+      if (b.length < 2) continue;
+      let mn0=255,mx0=0, mn1=255,mx1=0, mn2=255,mx2=0;
+      for (const px of b) {
+        if (px[0]<mn0) mn0=px[0]; if (px[0]>mx0) mx0=px[0];
+        if (px[1]<mn1) mn1=px[1]; if (px[1]>mx1) mx1=px[1];
+        if (px[2]<mn2) mn2=px[2]; if (px[2]>mx2) mx2=px[2];
+      }
+      const r0=mx0-mn0, r1=mx1-mn1, r2=mx2-mn2;
+      const mx = Math.max(r0, r1, r2);
+      if (mx > bestRange) {
+        bestRange = mx; bestIdx = bi;
+        bestCh = (mx === r0) ? 0 : (mx === r1 ? 1 : 2);
+      }
+    }
+    if (bestIdx < 0 || bestRange === 0) break;
+    const target = boxes.splice(bestIdx, 1)[0];
+    target.sort((a, b) => a[bestCh] - b[bestCh]);
+    const mid = target.length >> 1;
+    boxes.push(target.slice(0, mid), target.slice(mid));
+  }
+  const pal = boxes.map(b => {
+    let r=0, g=0, bl=0;
+    for (const px of b) { r += px[0]; g += px[1]; bl += px[2]; }
+    const n = b.length || 1;
+    return [Math.round(r/n), Math.round(g/n), Math.round(bl/n)];
+  });
+  while (pal.length < maxColors) pal.push([0,0,0]);
+  return pal.slice(0, maxColors);
+}
+
+function rgbToSwapped565(r, g, b) {
+  const c = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3);
+  return ((c >> 8) | ((c & 0xFF) << 8)) & 0xFFFF;
+}
+
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+
+function ieeeCrc32(u8, start = 0) {
+  let c = 0xFFFFFFFF;
+  for (let i = start; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+function reencodeOnly() {
+  if (!rawFrames.length) return;
+  const pal = buildMedianCutPalette(rawFrames, 255);
+  const lut = new Map();
+  const findNearest = (r, g, b) => {
+    const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+    const cached = lut.get(key);
+    if (cached !== undefined) return cached;
+    let best = 1, bestD = 1e9;
+    for (let i = 0; i < 255; i++) {
+      const dr = r - pal[i][0], dg = g - pal[i][1], db = b - pal[i][2];
+      const d = dr*dr + dg*dg + db*db;
+      if (d < bestD) { bestD = d; best = i + 1; if (d === 0) break; }
+    }
+    lut.set(key, best);
+    return best;
+  };
+
+  previewPal = pal;
+  previewIdxFrames = [];
+  const rleChunks = [];
+  const offsets = [0];
+  let rleLen = 0;
+
+  for (const img of rawFrames) {
+    const d = img.data;
+    const idxArr = new Uint8Array(PET_W * PET_H);
+    for (let p = 0, q = 0; p < d.length; p += 4, q++) {
+      idxArr[q] = (d[p+3] < 48) ? 0 : findNearest(d[p], d[p+1], d[p+2]);
+    }
+    previewIdxFrames.push(idxArr);
+    let i = 0, n = idxArr.length;
+    const frameBytes = [];
+    while (i < n) {
+      const v = idxArr[i];
+      let run = 1;
+      while (i + run < n && run < 255 && idxArr[i + run] === v) run++;
+      frameBytes.push(run, v);
+      i += run;
+    }
+    rleChunks.push(frameBytes);
+    rleLen += frameBytes.length;
+    offsets.push(rleLen);
+  }
+
+  const framesCount = rawFrames.length;
+  const fps = Math.max(2, Math.min(15, parseInt(petFps.value) || 8));
+  const animModeVal = parseInt(animMode.value) || 0;
+  const headerSize = 24;
+  const palBytes = 512;
+  const offsBytes = (framesCount + 1) * 4;
+  const totalSize = headerSize + palBytes + offsBytes + rleLen;
+
+  const out = new Uint8Array(totalSize);
+  const dv = new DataView(out.buffer);
+  out[0] = 0x43; out[1] = 0x50; out[2] = 0x45; out[3] = 0x54; // "CPET"
+  dv.setUint8(4, 1);            // version
+  dv.setUint8(5, framesCount);
+  dv.setUint8(6, fps);
+  dv.setUint8(7, animModeVal);
+  dv.setUint16(8, PET_W, true);
+  dv.setUint16(10, PET_H, true);
+  dv.setUint16(12, 256, true);
+  dv.setUint32(14, rleLen, true);
+  dv.setUint16(22, 0, true); // reserved @22..23 (exact 24-byte header)
+
+  // Palette (little-endian uint16 containing pre-byte-swapped RGB565 matching firmware)
+  let pos = headerSize;
+  dv.setUint16(pos, 0, true); pos += 2;
+  for (let i = 0; i < 255; i++) {
+    dv.setUint16(pos, rgbToSwapped565(pal[i][0], pal[i][1], pal[i][2]), true);
+    pos += 2;
+  }
+  for (let i = 0; i < offsets.length; i++) {
+    dv.setUint32(pos, offsets[i], true);
+    pos += 4;
+  }
+  for (const chunk of rleChunks) {
+    out.set(chunk, pos);
+    pos += chunk.length;
+  }
+
+  encodedCrc = ieeeCrc32(out, headerSize);
+  dv.setUint32(18, encodedCrc, true);
+  encodedCpet = out;
+
+  const kb = totalSize / 1024;
+  const estSec = Math.max(1, Math.round(kb / 4.2));
+  const okSize = totalSize <= MAX_PET_BYTES;
+  document.getElementById('encodeMeta').innerHTML =
+    `编码完成：<strong>${framesCount} 帧</strong> · <strong>${kb.toFixed(1)} KB</strong> / 512 KB · 预计蓝牙传输约 ${estSec}s` +
+    (okSize ? '' : ' <span style="color:var(--red)">（超出上限，请减少帧数或缩放）</span>');
+
+  startPreviewLoop(fps);
+  updateUploadBtn();
+}
+
+function drawEmptyPreview() {
+  const cv = document.getElementById('previewCanvas');
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, PET_W, PET_H);
+  ctx.fillStyle = '#3c5870';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('纯黑全息预览区', PET_W / 2, PET_H / 2 - 4);
+  ctx.fillText('136 × 156', PET_W / 2, PET_H / 2 + 12);
+}
+
+function startPreviewLoop(fps) {
+  clearInterval(previewTimer);
+  previewIdx = 0;
+  const cv = document.getElementById('previewCanvas');
+  const ctx = cv.getContext('2d');
+  const imgData = ctx.createImageData(PET_W, PET_H);
+  const drawFrame = () => {
+    if (!previewIdxFrames.length) return;
+    const f = previewIdxFrames[previewIdx % previewIdxFrames.length];
+    const d = imgData.data;
+    for (let i = 0; i < f.length; i++) {
+      const ci = f[i], o = i * 4;
+      if (ci === 0) { d[o]=0; d[o+1]=0; d[o+2]=0; d[o+3]=255; }
+      else {
+        const rgb = previewPal[ci - 1];
+        d[o]=rgb[0]; d[o+1]=rgb[1]; d[o+2]=rgb[2]; d[o+3]=255;
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+    previewIdx = (previewIdx + 1) % previewIdxFrames.length;
+  };
+  drawFrame();
+  if (previewIdxFrames.length > 1) {
+    previewTimer = setInterval(drawFrame, Math.round(1000 / Math.max(1, fps)));
+  }
+}
+
+function updateUploadBtn() {
+  const ok = bleConnected && encodedCpet && encodedCpet.length <= MAX_PET_BYTES && !uploadingFlag;
+  document.getElementById('btnUploadPet').disabled = !ok;
+}
+
+async function uploadEncodedPet() {
+  if (!bleConnected || !petChar || !encodedCpet) return;
+  if (encodedCpet.length > MAX_PET_BYTES) {
+    showResult('petResult', 'err-box', '文件超过 512 KB，请减少帧数或缩小尺寸');
+    return;
+  }
+  uploadingFlag = true;
+  abortFlag = false;
+  updateUploadBtn();
+  btnAbortPet.style.display = 'inline-flex';
+  uploadProgWrap.style.display = 'block';
+  uploadProgFill.style.width = '0%';
+  uploadProgPct.textContent = '准备中…';
+  uploadProgSpd.textContent = '-- KB/s';
+  showResult('petResult', 'info-box', '正在申请鱼缸缓冲空间…');
+
+  try {
+    const readyP = waitForEvent(m => m.ev === 'pet_ready' || m.ev === 'pet_err', 6000);
+    await sendCtrlJson({ t: 'pet_begin', size: encodedCpet.length, crc: encodedCrc });
+    const readyMsg = await readyP;
+    if (readyMsg.ev === 'pet_err') throw new Error(readyMsg.msg || '设备拒绝上传');
+
+    const chunkSize = Math.min(CHUNK_PAYLOAD, readyMsg.maxChunk || CHUNK_PAYLOAD);
+    const total = encodedCpet.length;
+    const t0 = performance.now();
+
+    for (let off = 0; off < total; off += chunkSize) {
+      if (abortFlag) {
+        await sendCtrlJson({ t: 'pet_abort' }).catch(() => {});
+        throw new Error('已取消上传');
+      }
+      const n = Math.min(chunkSize, total - off);
+      const pkt = new Uint8Array(4 + n);
+      new DataView(pkt.buffer).setUint32(0, off, true);
+      pkt.set(encodedCpet.subarray(off, off + n), 4);
+      if (petChar.writeValueWithResponse) await petChar.writeValueWithResponse(pkt);
+      else await petChar.writeValue(pkt);
+
+      const sent = off + n;
+      const pct = Math.round(sent * 100 / total);
+      const elapsedSec = Math.max(0.05, (performance.now() - t0) / 1000);
+      uploadProgFill.style.width = pct + '%';
+      uploadProgPct.textContent = `${pct}% (${(sent/1024).toFixed(1)}/${(total/1024).toFixed(1)} KB)`;
+      uploadProgSpd.textContent = `${((sent / 1024) / elapsedSec).toFixed(1)} KB/s`;
+    }
+
+    uploadProgPct.textContent = '100% 校验并写入 Flash…';
+    const doneP = waitForEvent(m => m.ev === 'pet_done' || m.ev === 'pet_err', 10000);
+    await sendCtrlJson({ t: 'pet_commit' });
+    const doneMsg = await doneP;
+    if (doneMsg.ev === 'pet_err') throw new Error(doneMsg.msg || '校验失败');
+    logMsg('PET', `Committed OK (${doneMsg.frames}f, ${doneMsg.size}B)`);
+  } catch (e) {
+    showResult('petResult', 'err-box', '上传未完成：' + e.message);
+    logMsg('ERR', 'Upload: ' + e.message);
+  } finally {
+    uploadingFlag = false;
+    btnAbortPet.style.display = 'none';
+    updateUploadBtn();
+  }
+}
+
+function abortUpload() { abortFlag = true; }
+</script>
+</body>
+</html>
