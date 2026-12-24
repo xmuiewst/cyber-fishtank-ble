@@ -605,9 +605,9 @@
     </div>
 
     <div class="card">
-      <h2>直接和鱼缸对话 <span class="hint">ESP32 直连 DeepSeek</span></h2>
+      <h2>直接和小淼淼对话 <span class="hint">ESP32 直连 DeepSeek</span></h2>
       <div id="directChatLog" class="chat-log">
-        <div class="chat-msg" style="color:var(--muted);">连接蓝牙且配好 WiFi + API Key 后，可以直接在这里给鱼缸发消息，草帽女孩会边回应边做表情动作～</div>
+        <div class="chat-msg" style="color:var(--muted);">连接蓝牙且配好 WiFi + API Key 后，可以直接在这里给小淼淼发消息，她会边回应边做表情动作～</div>
       </div>
       <div class="row2" style="grid-template-columns: 1fr auto;">
         <input id="chatInput" type="text" placeholder="例如：今天厦门冷不冷？跟我打个招呼吧" onkeydown="if(event.key==='Enter')sendDirectChat()">
@@ -1249,7 +1249,7 @@ async function clearApi() {
 function appendDirectChat(role, text, mood = '') {
   const box = document.getElementById('directChatLog');
   if (!box) return;
-  if (box.children.length === 1 && box.textContent.includes('可以直接在这里给鱼缸发消息')) {
+  if (box.children.length === 1 && box.textContent.includes('可以直接在这里给小淼淼发消息')) {
     box.innerHTML = '';
   }
   const row = document.createElement('div');
@@ -1261,7 +1261,7 @@ function appendDirectChat(role, text, mood = '') {
     tag.className = 'chat-mood';
     tag.textContent = mood;
     row.appendChild(tag);
-    row.appendChild(document.createTextNode('草帽女孩：' + text));
+    row.appendChild(document.createTextNode('小淼淼：' + text));
   } else {
     row.style.color = '#ff99a8';
     row.textContent = text;
