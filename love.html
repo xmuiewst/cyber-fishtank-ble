@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d0718">
+<title>给小淼淼发纸条 💌</title>
+<style>
+  :root {
+    --bg: #0c0716;
+    --card: rgba(24, 15, 38, 0.88);
+    --border: rgba(255, 118, 220, 0.32);
+    --pink: #ff6ee6;
+    --gold: #ffe47a;
+    --cyan: #5ceeff;
+    --green: #4effb8;
+    --text: #fff2fb;
+    --muted: #c2a5d1;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100vh;
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse 85% 45% at 18% 0%, rgba(255, 110, 230, 0.2), transparent 65%),
+      radial-gradient(ellipse 75% 45% at 88% 12%, rgba(92, 238, 255, 0.14), transparent 65%),
+      radial-gradient(ellipse 70% 45% at 50% 100%, rgba(255, 228, 122, 0.12), transparent 65%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 460px; margin: 0 auto; padding: 18px 16px; }
+  .hero {
+    background: var(--card); border: 1px solid var(--border); border-radius: 22px;
+    padding: 18px 16px; text-align: center; backdrop-filter: blur(12px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255,255,255,0.08);
+    margin-bottom: 14px;
+  }
+  .avatar {
+    width: 60px; height: 60px; margin: 0 auto 10px; border-radius: 18px;
+    background: linear-gradient(135deg, rgba(255,110,230,0.34), rgba(92,238,255,0.24));
+    border: 1.5px solid rgba(255,110,230,0.65);
+    display: flex; align-items: center; justify-content: center; font-size: 30px;
+    box-shadow: 0 0 24px rgba(255,110,230,0.28);
+  }
+  h1 { margin: 0; font-size: 19px; letter-spacing: 0.4px; }
+  .sub { font-size: 12.5px; color: var(--muted); margin-top: 5px; line-height: 1.45; }
+  .card {
+    background: var(--card); border: 1px solid rgba(255,180,240,0.18);
+    border-radius: 18px; padding: 15px; margin-bottom: 13px;
+    backdrop-filter: blur(10px);
+  }
+  .card h2 {
+    margin: 0 0 11px; font-size: 13.5px; color: var(--gold);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .card h2 span { font-size: 11px; color: var(--muted); font-weight: 500; }
+  .quick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .qbtn {
+    border: 1px solid rgba(255,110,230,0.34); border-radius: 13px;
+    background: rgba(255,110,230,0.09); color: var(--text);
+    padding: 11px 10px; font-size: 13.5px; font-weight: 600; cursor: pointer;
+    transition: transform .1s, background .15s;
+  }
+  .qbtn:active { transform: scale(0.96); background: rgba(255,110,230,0.22); }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 5px; }
+  textarea, input[type="text"] {
+    width: 100%; background: rgba(9, 4, 18, 0.85); color: var(--text);
+    border: 1px solid rgba(255,150,235,0.3); border-radius: 12px;
+    padding: 11px 12px; font-size: 14.5px; outline: none; font-family: inherit;
+    resize: none;
+  }
+  textarea:focus, input[type="text"]:focus {
+    border-color: var(--pink); box-shadow: 0 0 0 2px rgba(255,110,230,0.2);
+  }
+  .mood-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 12px; }
+  .mpill {
+    border: 1px solid rgba(255,160,240,0.28); border-radius: 999px;
+    background: rgba(15, 7, 26, 0.8); color: var(--muted);
+    padding: 6px 11px; font-size: 12px; cursor: pointer;
+  }
+  .mpill.active {
+    background: rgba(255,110,230,0.24); border-color: var(--pink); color: #fff;
+  }
+  .btn-send {
+    width: 100%; border: none; border-radius: 14px; padding: 13px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    background: linear-gradient(135deg, #ff6ee6, #ff995c);
+    color: #1f0624; box-shadow: 0 6px 18px rgba(255,110,230,0.32);
+    transition: transform .1s, opacity .15s;
+  }
+  .btn-send:active { transform: scale(0.97); }
+  .btn-send:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-soft {
+    width: 100%; border: 1px solid rgba(92,238,255,0.35); border-radius: 12px;
+    background: rgba(92,238,255,0.1); color: var(--cyan);
+    padding: 10px; font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 8px;
+  }
+  .status {
+    margin-top: 10px; padding: 9px 11px; border-radius: 11px;
+    font-size: 12.5px; display: none; line-height: 1.45;
+  }
+  .status.ok { display: block; background: rgba(78,255,184,0.12); border: 1px solid rgba(78,255,184,0.45); color: var(--green); }
+  .status.err { display: block; background: rgba(255,95,120,0.12); border: 1px solid rgba(255,95,120,0.45); color: #ff9cb0; }
+  .status.info { display: block; background: rgba(92,238,255,0.12); border: 1px solid rgba(92,238,255,0.4); color: var(--cyan); }
+  .log { font-size: 12px; color: var(--muted); line-height: 1.6; max-height: 140px; overflow-y: auto; }
+  .log-item { padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,0.08); }
+  .log-item:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="avatar">💌</div>
+    <h1>给他的赛博鱼缸发纸条</h1>
+    <div class="sub">发出去以后，他桌上的「小淼淼」会立刻冒满屏爱心、<br>弹窗并念给他听～（微信/Safari 直接打开就能用）</div>
+  </div>
+
+  <div id="pairCard" class="card" style="display:none;">
+    <h2>先绑定一次配对码 <span>自动记在本机</span></h2>
+    <input id="topicInput" type="text" placeholder="粘贴专属配对码（链接自带 #k=... 时自动填好）">
+    <button class="btn-soft" onclick="saveTopic()">保存配对码</button>
+  </div>
+
+  <div class="card">
+    <h2>一键快捷贴贴 <span>点一下立刻送达</span></h2>
+    <div class="quick-grid">
+      <button class="qbtn" onclick="sendQuick('想你了呀！', 'cheer')">想你了 💕</button>
+      <button class="qbtn" onclick="sendQuick('记得喝口水哦，别渴着啦！', 'wave')">记得喝水 💧</button>
+      <button class="qbtn" onclick="sendQuick('快去睡觉啦，不准熬夜哦！', 'sleep')">快去睡觉 🌙</button>
+      <button class="qbtn" onclick="sendQuick('论文和实验加油呀，你最棒啦！', 'jump')">论文加油 ✨</button>
+      <button class="qbtn" onclick="sendQuick('隔空给你一个大大的抱抱贴贴！', 'shy')">抱抱贴贴 🤗</button>
+      <button class="qbtn" onclick="sendQuick('吃饭了吗？要好好吃饭哦！', 'happy')">吃饭了吗 🍜</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>写一张专属小纸条 <span>最多 120 字</span></h2>
+    <label for="noteText">想对他说的话</label>
+    <textarea id="noteText" rows="3" maxlength="120" placeholder="例如：晚上一起吃什么呀？"></textarea>
+
+    <div class="mood-row">
+      <button class="mpill active" data-mood="cheer" onclick="pickMood('cheer', this)">开心 🥳</button>
+      <button class="mpill" data-mood="shy" onclick="pickMood('shy', this)">害羞 🤭</button>
+      <button class="mpill" data-mood="jump" onclick="pickMood('jump', this)">蹦跳 ✨</button>
+      <button class="mpill" data-mood="wave" onclick="pickMood('wave', this)">挥手 👋</button>
+      <button class="mpill" data-mood="sleep" onclick="pickMood('sleep', this)">催睡 😴</button>
+    </div>
+
+    <button id="btnSend" class="btn-send" onclick="sendCustom()">💘 发送到他的鱼缸</button>
+    <div id="statusBox" class="status"></div>
+  </div>
+
+  <div class="card">
+    <h2>最近投递记录 <span id="pairStatus">未配对</span></h2>
+    <div id="historyBox" class="log">还没有发过纸条哦～</div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'xmm_love_topic_v1';
+const HIST_KEY = 'xmm_love_hist_v1';
+let curMood = 'cheer';
+let activeTopic = '';
+
+function readHashTopic() {
+  const h = (location.hash || '').replace(/^#/, '');
+  if (!h) return '';
+  const m = h.match(/(?:^|&)k=([^&]+)/);
+  return m ? decodeURIComponent(m[1]).trim() : '';
+}
+
+function setPairUi() {
+  const st = document.getElementById('pairStatus');
+  const pc = document.getElementById('pairCard');
+  if (activeTopic) {
+    st.textContent = '已配对';
+    st.style.color = 'var(--green)';
+    pc.style.display = 'none';
+  } else {
+    st.textContent = '未配对';
+    st.style.color = '#ff9cb0';
+    pc.style.display = 'block';
+  }
+}
+
+function saveTopic() {
+  const v = (document.getElementById('topicInput').value || '').trim();
+  if (v.length < 8) {
+    showStatus('err', '配对码太短了，请确认粘贴完整。');
+    return;
+  }
+  activeTopic = v;
+  try { localStorage.setItem(STORAGE_KEY, v); } catch (e) {}
+  setPairUi();
+  showStatus('ok', '✅ 配对成功！以后打开直接点按钮就能发纸条啦～');
+}
+
+function pickMood(m, el) {
+  curMood = m;
+  document.querySelectorAll('.mpill').forEach(p => p.classList.toggle('active', p === el));
+}
+
+function showStatus(cls, msg) {
+  const box = document.getElementById('statusBox');
+  box.className = 'status ' + cls;
+  box.textContent = msg;
+}
+
+function pushHistory(text) {
+  let arr = [];
+  try { arr = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch (e) { arr = []; }
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  arr.unshift({ t: hh + ':' + mm, text });
+  arr = arr.slice(0, 8);
+  try { localStorage.setItem(HIST_KEY, JSON.stringify(arr)); } catch (e) {}
+  renderHistory(arr);
+}
+
+function renderHistory(arr) {
+  const box = document.getElementById('historyBox');
+  if (!arr || !arr.length) { box.textContent = '还没有发过纸条哦～'; return; }
+  box.innerHTML = '';
+  arr.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'log-item';
+    div.textContent = '[' + item.t + '] ' + item.text;
+    box.appendChild(div);
+  });
+}
+
+async function deliver(text, mood) {
+  if (!activeTopic) {
+    document.getElementById('pairCard').style.display = 'block';
+    showStatus('err', '请先用他给你的专属链接打开（或粘贴配对码）');
+    return;
+  }
+  const clean = (text || '').trim().slice(0, 120);
+  if (!clean) {
+    showStatus('err', '先写一句想说的话吧～');
+    return;
+  }
+  const btn = document.getElementById('btnSend');
+  btn.disabled = true;
+  showStatus('info', '正在飞向他的赛博鱼缸…');
+  try {
+    const payload = JSON.stringify({ text: clean, mood: mood || 'cheer', from: 'girlfriend' });
+    const res = await fetch('https://ntfy.sh/' + encodeURIComponent(activeTopic), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      body: payload
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    pushHistory(clean);
+    showStatus('ok', '💌 已送达！桌上的小淼淼马上会冒爱心念给他听～');
+    if (document.getElementById('noteText').value.trim() === clean) {
+      document.getElementById('noteText').value = '';
+    }
+  } catch (err) {
+    showStatus('err', '发送失败：' + (err && err.message ? err.message : '网络异常'));
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function sendQuick(text, mood) { deliver(text, mood); }
+function sendCustom() { deliver(document.getElementById('noteText').value, curMood); }
+
+(function init() {
+  const fromHash = readHashTopic();
+  if (fromHash) {
+    activeTopic = fromHash;
+    try { localStorage.setItem(STORAGE_KEY, fromHash); } catch (e) {}
+  } else {
+    try { activeTopic = localStorage.getItem(STORAGE_KEY) || ''; } catch (e) {}
+  }
+  setPairUi();
+  try { renderHistory(JSON.parse(localStorage.getItem(HIST_KEY) || '[]')); } catch (e) {}
+})();
+</script>
+</body>
+</html>

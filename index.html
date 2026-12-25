@@ -428,6 +428,17 @@
     </div>
 
     <div class="card">
+      <h2>💖 好感度 <span class="hint" id="affText">LV.1 · 10 / 20</span></h2>
+      <div class="prog-bar" style="margin-bottom:8px;">
+        <div id="affFill" class="prog-fill" style="width:50%;"></div>
+      </div>
+      <div class="row2">
+        <button class="btn btn-magenta btn-sm" onclick="sendCtl('pet',1)">💖 摸头 (+2)</button>
+        <button class="btn btn-soft btn-sm" onclick="sendCtl('feed',7)">🐟 去鱼缸喂鱼 (+2)</button>
+      </div>
+    </div>
+
+    <div class="card">
       <h2>上传新宠物图片 / 动图 <span class="hint">自动转纯黑全息底</span></h2>
 
       <div class="preset-bar">
@@ -685,17 +696,18 @@
   <!-- TAB 4: REMOTE CONTROL -->
   <section id="tab-ctl" class="panel">
     <div class="card">
-      <h2>页面切换 <span class="hint">v3.1 共 7 页</span></h2>
+      <h2>页面切换 <span class="hint">v3.3 共 8 页</span></h2>
       <div class="grid4" style="margin-bottom:7px;">
         <button class="btn btn-soft btn-sm page-btn" data-p="0" onclick="sendCtl('page',0)">🐾 宠物页</button>
         <button class="btn btn-soft btn-sm page-btn" data-p="1" onclick="sendCtl('page',1)">📊 AI额度</button>
         <button class="btn btn-soft btn-sm page-btn" data-p="2" onclick="sendCtl('page',2)">💻 本机PC</button>
         <button class="btn btn-soft btn-sm page-btn" data-p="3" onclick="sendCtl('page',3)">🚀 双机GPU</button>
       </div>
-      <div class="row3">
+      <div class="grid4">
         <button class="btn btn-soft btn-sm page-btn" data-p="4" onclick="sendCtl('page',4)">⏰ 时钟天气</button>
         <button class="btn btn-soft btn-sm page-btn" data-p="5" onclick="sendCtl('page',5)">🎵 音乐律动</button>
         <button class="btn btn-soft btn-sm page-btn" data-p="6" onclick="sendCtl('page',6)">🍅 番茄钟</button>
+        <button class="btn btn-soft btn-sm page-btn" data-p="7" onclick="sendCtl('page',7)">🐠 赛博鱼缸</button>
       </div>
       <div style="height:10px;"></div>
       <div class="row2">
@@ -736,6 +748,8 @@
         <button id="btnMirror" class="btn btn-soft btn-sm" onclick="toggleMirror()">棱镜镜像：关</button>
         <button id="btnAuto" class="btn btn-soft btn-sm" onclick="toggleAuto()">自动轮播：关</button>
       </div>
+      <div style="height:8px;"></div>
+      <button id="btnVivid" class="btn btn-soft btn-sm" onclick="toggleVivid()">✨ 高亮增艳（白天更清晰）：开</button>
     </div>
 
     <div class="card">
@@ -825,7 +839,8 @@ let devCfg = {
   mirror: 0, auto: 0, page: 0, rot: 1, bri: 255, hasPet: 0, petMode: 0,
   hasKey: 0, keyMask: '', wifiMode: 0, hasPass: 0, hasCPass: 0, hasCCa: 0,
   cSsid: 'XMU-DORM', cUser: '', cOuter: '', cSrv: '',
-  calAng: 0, calX: 0, calY: 0, calSc: 100, calGrid: 0
+  calAng: 0, calX: 0, calY: 0, calSc: 100, calGrid: 0,
+  vivid: 1, affPts: 10, affLv: 1
 };
 let uiWifiMode = 0;
 let waiters = []; // { match, resolve, reject, timer }
@@ -1161,6 +1176,14 @@ function applyCfgToUi(c) {
   btnAuto.textContent = `自动轮播：${c.auto ? '开' : '关'}`;
   btnAuto.classList.toggle('btn-active', !!c.auto);
 
+  const bv = document.getElementById('btnVivid');
+  if (bv) {
+    const vOn = (c.vivid === undefined) ? true : !!c.vivid;
+    bv.textContent = `✨ 高亮增艳（白天更清晰）：${vOn ? '开' : '关'}`;
+    bv.classList.toggle('btn-active', vOn);
+  }
+  syncAffUi(c.affPts, c.affLv);
+
   syncCalUi();
 
   btnModeBuiltin.classList.toggle('btn-active', c.petMode === 0);
@@ -1435,6 +1458,23 @@ async function sendCtl(cmd, v) {
 }
 async function toggleMirror() { await sendCtl('mirror', devCfg.mirror ? 0 : 1); }
 async function toggleAuto() { await sendCtl('auto', devCfg.auto ? 0 : 1); }
+async function toggleVivid() { await sendCtl('vivid', devCfg.vivid ? 0 : 1); }
+
+const AFF_THRESH = [0, 20, 50, 100, 180, 300, 500, 800];
+const AFF_TITLES = ['初遇', '熟络', '心动', '粘人', '热恋', '专属', '灵魂伴侣', '永恒'];
+function syncAffUi(ptsRaw, lvRaw) {
+  const pts = Math.max(0, Number(ptsRaw) || 0);
+  let lv = Number(lvRaw) || 1;
+  if (lv < 1) lv = 1;
+  if (lv > 8) lv = 8;
+  const curBase = AFF_THRESH[lv - 1] || 0;
+  const nextReq = lv < 8 ? AFF_THRESH[lv] : AFF_THRESH[7];
+  const pct = lv >= 8 ? 100 : Math.max(0, Math.min(100, Math.round(((pts - curBase) / Math.max(1, nextReq - curBase)) * 100)));
+  const txt = document.getElementById('affText');
+  const fill = document.getElementById('affFill');
+  if (txt) txt.textContent = `LV.${lv} ${AFF_TITLES[lv - 1] || ''} · ${lv >= 8 ? pts + ' pts (MAX)' : pts + ' / ' + nextReq}`;
+  if (fill) fill.style.width = `${pct}%`;
+}
 async function setPetMode(m) { await sendCtl('pet_mode', m); }
 
 // ---------- Screen Alignment Calibration (serialized non-reentrant BLE queue) ----------
