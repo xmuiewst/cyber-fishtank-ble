@@ -739,6 +739,58 @@
     </div>
 
     <div class="card">
+      <h2>📐 屏幕倾角与居中校准 <span class="hint">免拆焊 · 自动记忆</span></h2>
+      <div class="row2" style="margin-bottom:10px;">
+        <button id="btnCalGrid" class="btn btn-soft btn-sm" onclick="toggleCalGrid()">🔲 开启对齐辅助框</button>
+        <button class="btn btn-danger btn-sm" onclick="resetCal()">↺ 恢复默认</button>
+      </div>
+
+      <label class="fl">旋转角度微调（-15.0° ~ +15.0°）</label>
+      <div class="range-row">
+        <input id="calAngRange" type="range" min="-150" max="150" step="2" value="0"
+               oninput="onCalSliderInput('ang', this.value)" onchange="onCalSliderCommit('ang', this.value)">
+        <span id="calAngVal" class="range-val">0.0°</span>
+      </div>
+      <div class="grid4" style="margin-top:6px;">
+        <button class="btn btn-soft btn-sm" onclick="nudgeCal('ang', -10)">↺ -1.0°</button>
+        <button class="btn btn-soft btn-sm" onclick="nudgeCal('ang', -2)">↺ -0.2°</button>
+        <button class="btn btn-soft btn-sm" onclick="nudgeCal('ang', 2)">↻ +0.2°</button>
+        <button class="btn btn-soft btn-sm" onclick="nudgeCal('ang', 10)">↻ +1.0°</button>
+      </div>
+
+      <label class="fl">水平居中 X（-28 ~ +28 px，正值右移）</label>
+      <div class="range-row">
+        <input id="calXRange" type="range" min="-28" max="28" step="1" value="0"
+               oninput="onCalSliderInput('x', this.value)" onchange="onCalSliderCommit('x', this.value)">
+        <span id="calXVal" class="range-val">0px</span>
+      </div>
+
+      <label class="fl">垂直居中 Y（-28 ~ +28 px，正值下移）</label>
+      <div class="range-row">
+        <input id="calYRange" type="range" min="-28" max="28" step="1" value="0"
+               oninput="onCalSliderInput('y', this.value)" onchange="onCalSliderCommit('y', this.value)">
+        <span id="calYVal" class="range-val">0px</span>
+      </div>
+
+      <div class="grid5" style="margin-top:8px;">
+        <button class="btn btn-soft btn-sm" onclick="nudgeCal('x', -1)">⬅️ 左</button>
+        <button class="btn btn-soft btn-sm" onclick="nudgeCal('y', -1)">⬆️ 上</button>
+        <button class="btn btn-soft btn-sm" onclick="centerCal()">🎯 归中</button>
+        <button class="btn btn-soft btn-sm" onclick="nudgeCal('y', 1)">⬇️ 下</button>
+        <button class="btn btn-soft btn-sm" onclick="nudgeCal('x', 1)">➡️ 右</button>
+      </div>
+
+      <label class="fl">防裁边安全缩放（80% ~ 105%）</label>
+      <div class="range-row">
+        <input id="calScRange" type="range" min="80" max="105" step="1" value="100"
+               oninput="onCalSliderInput('sc', this.value)" onchange="onCalSliderCommit('sc', this.value)">
+        <span id="calScVal" class="range-val">100%</span>
+      </div>
+
+      <div class="hint-note">操作步骤：先点「开启对齐辅助框」→ 调角度让边框与白壳平行 → 调上下左右居中 → 轻微缩放到四角刚好完整露出（如 94%–98%）→ 关闭辅助框即自动永久保存（按任意实体键也可退出辅助框）。</div>
+    </div>
+
+    <div class="card">
       <h2>访问地址说明 <span class="hint">直连蓝牙 · 无需外网服务</span></h2>
       <div class="hint-note" style="margin-top:0;">
         <div>当前页面： <code id="curUrlText"></code></div>
@@ -772,7 +824,8 @@ let rxTextBuf = '';
 let devCfg = {
   mirror: 0, auto: 0, page: 0, rot: 1, bri: 255, hasPet: 0, petMode: 0,
   hasKey: 0, keyMask: '', wifiMode: 0, hasPass: 0, hasCPass: 0, hasCCa: 0,
-  cSsid: 'XMU-DORM', cUser: '', cOuter: '', cSrv: ''
+  cSsid: 'XMU-DORM', cUser: '', cOuter: '', cSrv: '',
+  calAng: 0, calX: 0, calY: 0, calSc: 100, calGrid: 0
 };
 let uiWifiMode = 0;
 let waiters = []; // { match, resolve, reject, timer }
@@ -1108,6 +1161,8 @@ function applyCfgToUi(c) {
   btnAuto.textContent = `自动轮播：${c.auto ? '开' : '关'}`;
   btnAuto.classList.toggle('btn-active', !!c.auto);
 
+  syncCalUi();
+
   btnModeBuiltin.classList.toggle('btn-active', c.petMode === 0);
   btnModeCustom.classList.toggle('btn-active', c.petMode === 1);
   document.getElementById('customPetInfo').textContent = c.hasPet
@@ -1381,6 +1436,151 @@ async function sendCtl(cmd, v) {
 async function toggleMirror() { await sendCtl('mirror', devCfg.mirror ? 0 : 1); }
 async function toggleAuto() { await sendCtl('auto', devCfg.auto ? 0 : 1); }
 async function setPetMode(m) { await sendCtl('pet_mode', m); }
+
+// ---------- Screen Alignment Calibration (serialized non-reentrant BLE queue) ----------
+let calSending = false;
+let calPending = null;
+let calTimer = null;
+let calLastTxMs = 0;
+
+function formatCalAng(v) {
+  const n = Number(v) || 0;
+  return `${n > 0 ? '+' : ''}${(n / 10).toFixed(1)}°`;
+}
+
+function syncCalUi() {
+  const angR = document.getElementById('calAngRange');
+  const xR = document.getElementById('calXRange');
+  const yR = document.getElementById('calYRange');
+  const scR = document.getElementById('calScRange');
+  if (!angR || !xR || !yR || !scR) return;
+
+  if (document.activeElement !== angR) angR.value = devCfg.calAng || 0;
+  if (document.activeElement !== xR) xR.value = devCfg.calX || 0;
+  if (document.activeElement !== yR) yR.value = devCfg.calY || 0;
+  if (document.activeElement !== scR) scR.value = (devCfg.calSc >= 80 && devCfg.calSc <= 105) ? devCfg.calSc : 100;
+
+  document.getElementById('calAngVal').textContent = formatCalAng(angR.value);
+  document.getElementById('calXVal').textContent = `${Number(xR.value) > 0 ? '+' : ''}${xR.value}px`;
+  document.getElementById('calYVal').textContent = `${Number(yR.value) > 0 ? '+' : ''}${yR.value}px`;
+  document.getElementById('calScVal').textContent = `${scR.value}%`;
+
+  const gb = document.getElementById('btnCalGrid');
+  if (gb) {
+    gb.textContent = devCfg.calGrid ? '✅ 关闭对齐辅助框' : '🔲 开启对齐辅助框';
+    gb.classList.toggle('btn-active', !!devCfg.calGrid);
+  }
+}
+
+function clampCal() {
+  devCfg.calAng = Math.max(-150, Math.min(150, Math.round(Number(devCfg.calAng) || 0)));
+  devCfg.calX = Math.max(-28, Math.min(28, Math.round(Number(devCfg.calX) || 0)));
+  devCfg.calY = Math.max(-28, Math.min(28, Math.round(Number(devCfg.calY) || 0)));
+  devCfg.calSc = Math.max(80, Math.min(105, Math.round(Number(devCfg.calSc) || 100)));
+}
+
+function buildCalPayload(save) {
+  clampCal();
+  return {
+    t: 'cal',
+    ang: devCfg.calAng,
+    x: devCfg.calX,
+    y: devCfg.calY,
+    sc: devCfg.calSc,
+    grid: devCfg.calGrid ? 1 : 0,
+    save: save ? 1 : 0
+  };
+}
+
+async function flushCalQueue() {
+  if (calSending || !calPending) return;
+  if (!bleConnected || !ctrlChar) {
+    calPending = null;
+    toast('请先点击右上角「连接蓝牙」', 2200);
+    return;
+  }
+  const waitMs = 90 - (Date.now() - calLastTxMs);
+  if (waitMs > 0 && !calPending.save) {
+    if (!calTimer) {
+      calTimer = setTimeout(() => { calTimer = null; flushCalQueue(); }, waitMs);
+    }
+    return;
+  }
+  const payload = calPending;
+  calPending = null;
+  calSending = true;
+  calLastTxMs = Date.now();
+  try {
+    await sendCtrlJson(payload);
+  } catch (e) {
+    // Error toast already handled inside sendCtrlJson
+  } finally {
+    calSending = false;
+    if (calPending) {
+      if (calPending.save) flushCalQueue();
+      else if (!calTimer) calTimer = setTimeout(() => { calTimer = null; flushCalQueue(); }, 90);
+    }
+  }
+}
+
+function queueCalSend(save) {
+  const prevSave = calPending ? calPending.save : 0;
+  calPending = buildCalPayload(save || prevSave);
+  if (save) {
+    if (calTimer) { clearTimeout(calTimer); calTimer = null; }
+  }
+  flushCalQueue();
+}
+
+function setCalField(field, val) {
+  const n = Number(val) || 0;
+  if (field === 'ang') devCfg.calAng = n;
+  else if (field === 'x') devCfg.calX = n;
+  else if (field === 'y') devCfg.calY = n;
+  else if (field === 'sc') devCfg.calSc = n;
+  clampCal();
+  syncCalUi();
+}
+
+function onCalSliderInput(field, val) {
+  setCalField(field, val);
+  queueCalSend(0);
+}
+
+function onCalSliderCommit(field, val) {
+  setCalField(field, val);
+  queueCalSend(1);
+}
+
+function nudgeCal(field, delta) {
+  const cur = field === 'ang' ? devCfg.calAng :
+              field === 'x' ? devCfg.calX :
+              field === 'y' ? devCfg.calY : devCfg.calSc;
+  setCalField(field, (Number(cur) || 0) + delta);
+  queueCalSend(1);
+}
+
+function centerCal() {
+  devCfg.calX = 0;
+  devCfg.calY = 0;
+  syncCalUi();
+  queueCalSend(1);
+}
+
+function toggleCalGrid() {
+  devCfg.calGrid = devCfg.calGrid ? 0 : 1;
+  syncCalUi();
+  queueCalSend(1);
+}
+
+async function resetCal() {
+  devCfg.calAng = 0; devCfg.calX = 0; devCfg.calY = 0; devCfg.calSc = 100; devCfg.calGrid = 0;
+  syncCalUi();
+  try {
+    await sendCtrlJson({ t: 'cal', reset: 1 });
+    toast('已恢复默认画面角度');
+  } catch (e) {}
+}
 async function deleteCustomPet() {
   if (!confirm('确定删除鱼缸中保存的自定义宠物并切回小淼淼？')) return;
   await sendCtl('pet_del', 1);
