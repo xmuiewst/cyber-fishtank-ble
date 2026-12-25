@@ -248,7 +248,7 @@ async function deliver(text, mood) {
   showStatus('info', '正在飞向他的赛博鱼缸…');
   try {
     const payload = JSON.stringify({ text: clean, mood: mood || 'cheer', from: 'girlfriend' });
-    const res = await fetch('https://ntfy.sh/' + encodeURIComponent(activeTopic), {
+    const res = await fetch('https://ntfy.envs.net/' + encodeURIComponent(activeTopic), {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain; charset=utf-8' },
       body: payload
