@@ -194,7 +194,7 @@
         <div class="orb">🐶</div>
         <div>
           <h1>小白 RevD · 蓝牙控制</h1>
-          <div class="sub">ESP32-S3 单芯片版 · WebUI v1.1.3 · FW <span id="fwBadge">--</span></div>
+          <div class="sub">ESP32-S3 单芯片版 · WebUI v1.2.0 · FW <span id="fwBadge">--</span></div>
         </div>
       </div>
       <button id="btnConnect" class="btn-connect" onclick="toggleBle()">连接蓝牙</button>
@@ -231,9 +231,11 @@
         <button class="btn btn-soft btn-sm pg-btn" data-pg="1" onclick="setPage(1)">🌤 天气时钟</button>
         <button class="btn btn-soft btn-sm pg-btn" data-pg="2" onclick="setPage(2)">📊 AI额度</button>
       </div>
-      <div class="row2" style="margin-bottom:8px;">
-        <button class="btn btn-soft btn-sm pg-btn" data-pg="3" onclick="setPage(3)">💻 本机监控</button>
-        <button class="btn btn-soft btn-sm pg-btn" data-pg="4" onclick="setPage(4)">🖥️ GPU集群</button>
+      <div class="grid4" style="margin-bottom:8px;">
+        <button class="btn btn-soft btn-sm pg-btn" data-pg="3" onclick="setPage(3)">💻 本机</button>
+        <button class="btn btn-soft btn-sm pg-btn" data-pg="4" onclick="setPage(4)">🖥️ GPU</button>
+        <button class="btn btn-soft btn-sm pg-btn" data-pg="5" onclick="setPage(5)">🍅 番茄钟</button>
+        <button class="btn btn-soft btn-sm pg-btn" data-pg="6" onclick="setPage(6)">🎵 律动</button>
       </div>
       <div class="row2" style="grid-template-columns:auto 1fr;align-items:center;">
         <button class="btn btn-ok btn-sm" style="padding:8px 12px;" onclick="refreshDash()">🔄 刷新天气与余额</button>
@@ -259,14 +261,61 @@
         <button class="btn btn-soft btn-sm" onclick="act('sit')">🪑 坐下</button>
         <button class="btn btn-soft btn-sm" onclick="act('stand')">🧍 站立</button>
         <button class="btn btn-soft btn-sm" onclick="act('bow')">😳 害羞鞠躬</button>
+        <button class="btn btn-soft btn-sm" onclick="act('stretch')">🧘 伸懒腰</button>
+        <button class="btn btn-soft btn-sm" onclick="act('turn_left')">↺ 左转圈</button>
+        <button class="btn btn-soft btn-sm" onclick="act('turn_right')">↻ 右转圈</button>
+        <button class="btn btn-soft btn-sm" onclick="act('wiggle')">🍑 扭屁股</button>
+        <button class="btn btn-soft btn-sm" onclick="act('lie_down')">🛌 趴下</button>
         <button class="btn btn-ok btn-sm" onclick="act('celebrate')">🥳 庆祝满足</button>
         <button class="btn btn-magenta btn-sm" onclick="act('song')">🎵 朋友的酒</button>
         <button class="btn btn-danger btn-sm" onclick="act('stop')">🛑 急停</button>
+        <button class="btn btn-soft btn-sm" onclick="act('clearfault')">♻️ 清过流</button>
       </div>
-      <div class="row3">
+      <div class="grid4" style="margin-bottom:7px;">
+        <button class="btn btn-soft btn-sm" onclick="playSfx('bark')">🐶 汪汪</button>
+        <button class="btn btn-soft btn-sm" onclick="playSfx('whimper')">🥺 哼唧</button>
+        <button class="btn btn-soft btn-sm" onclick="playSfx('purr')">😴 呼噜</button>
+        <button class="btn btn-soft btn-sm" onclick="playSfx('kiss')">😘 亲亲</button>
+      </div>
+      <div class="row2">
         <button class="btn btn-soft btn-sm" onclick="send({cmd:'wake'})">☀️ 亮屏</button>
         <button class="btn btn-soft btn-sm" onclick="send({cmd:'sleep'})">🌙 息屏</button>
-        <button class="btn btn-soft btn-sm" onclick="act('clearfault')">♻️ 清过流</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🍅 实体番茄钟 <span class="hint" id="pomoStatus">待机</span></h2>
+      <div class="row3" style="margin-bottom:7px;">
+        <button class="btn btn-primary btn-sm" onclick="pomo('start',25)">25分专注</button>
+        <button class="btn btn-ok btn-sm" onclick="pomo('start',5)">5分休息</button>
+        <button class="btn btn-soft btn-sm" onclick="pomo('pause',0)">⏸ 暂停/继续</button>
+      </div>
+      <div class="row2" style="grid-template-columns:1fr auto auto;">
+        <input id="pomoMin" type="number" min="1" max="120" value="45" placeholder="分钟">
+        <button class="btn btn-soft btn-sm" style="width:auto;padding:0 12px;" onclick="pomo('start',Number($('pomoMin').value)||25)">开始</button>
+        <button class="btn btn-danger btn-sm" style="width:auto;padding:0 12px;" onclick="pomo('stop',0)">停止</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🎬 动作编舞器 <span class="hint">最多 8 步一键连播</span></h2>
+      <div id="seqView" class="hint-note" style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(4,10,19,.8);border:1px solid var(--border-soft);color:var(--cyan);">stretch → wag_tail → shake → celebrate</div>
+      <div class="preset-bar" style="margin-bottom:8px;">
+        <button class="pill" onclick="addSeq('stretch')">+伸懒腰</button>
+        <button class="pill" onclick="addSeq('wag_tail')">+摇尾</button>
+        <button class="pill" onclick="addSeq('turn_left')">+左转</button>
+        <button class="pill" onclick="addSeq('turn_right')">+右转</button>
+        <button class="pill" onclick="addSeq('wiggle')">+扭屁股</button>
+        <button class="pill" onclick="addSeq('shake')">+握手</button>
+        <button class="pill" onclick="addSeq('bow')">+鞠躬</button>
+        <button class="pill" onclick="addSeq('celebrate')">+庆祝</button>
+        <button class="pill" onclick="addSeq('bark')">+汪汪</button>
+        <button class="pill" onclick="addSeq('kiss')">+亲亲</button>
+      </div>
+      <div class="row3">
+        <button class="btn btn-magenta btn-sm" onclick="runSeq(false)">▶ 表演</button>
+        <button class="btn btn-ok btn-sm" onclick="runSeq(true)">💾 存最爱</button>
+        <button class="btn btn-danger btn-sm" onclick="clearSeq()">清空</button>
       </div>
     </div>
 
@@ -423,6 +472,35 @@
       <label class="chk-line"><input id="optMambo" type="checkbox"> 校园网优先使用实验室曼波语音</label>
       <div style="height:10px;"></div>
       <button class="btn btn-ok" onclick="saveOpts()">保存设备选项</button>
+    </div>
+
+    <div class="card">
+      <h2>🔧 舵机零点微调校准 <span class="hint">专治左右偏斜 · OTA 不丢</span></h2>
+      <div class="hint-note" style="margin:0 0 8px;">右侧腿复位偏后时，微调 <strong>FR 右前 / RR 右后</strong>（每点 ±2°，点「预览并保存」直接看站姿是否垂直；两侧镜像安装，哪边偏往反方向调即可）。</div>
+      <div id="trimRows" style="display:flex;flex-direction:column;gap:7px;"></div>
+      <div class="row2" style="margin-top:10px;">
+        <button class="btn btn-primary btn-sm" onclick="saveTrims(true)">🎯 预览并保存</button>
+        <button class="btn btn-danger btn-sm" onclick="resetTrims()">归零重置</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🐾 互动与陪伴设置</h2>
+      <label class="chk-line"><input id="optAutoPet" type="checkbox" checked> 自发微动作陪伴（白天静置偶尔摇尾/伸懒腰）</label>
+      <div class="row2" style="margin-top:6px;">
+        <div>
+          <label class="fl">免打扰开始（时，0~23）</label>
+          <input id="qStart" type="number" min="0" max="23" value="23">
+        </div>
+        <div>
+          <label class="fl">免打扰结束（时，0~23）</label>
+          <input id="qEnd" type="number" min="0" max="23" value="8">
+        </div>
+      </div>
+      <label class="chk-line"><input id="optClap" type="checkbox" checked> 启用双拍手召唤（清脆拍两下手唤醒摇尾）</label>
+      <label class="chk-line"><input id="optSfx" type="checkbox" checked> 动作配萌狗音效（汪汪/呼噜/亲亲）</label>
+      <div style="height:10px;"></div>
+      <button class="btn btn-ok" onclick="savePlayOpts()">保存互动选项</button>
     </div>
 
     <div class="card">
@@ -604,10 +682,22 @@ function onEv(line) {
       if (typeof j.page === 'number') highlightPage(j.page);
       if (typeof j.memLen === 'number') $('memLen').textContent = j.memLen + ' B';
       if (typeof j.syncTopic === 'string') $('syncTopic').value = j.syncTopic;
+      if (Array.isArray(j.trims) && j.trims.length === 5) { trimVals = j.trims.slice(); renderTrimRows(); }
+      if (typeof j.autoPet === 'number') $('optAutoPet').checked = !!j.autoPet;
+      if (typeof j.qStart === 'number') $('qStart').value = j.qStart;
+      if (typeof j.qEnd === 'number') $('qEnd').value = j.qEnd;
+      if (typeof j.clap === 'number') $('optClap').checked = !!j.clap;
+      if (typeof j.sfx === 'number') $('optSfx').checked = !!j.sfx;
+      if (typeof j.favSeq === 'string' && j.favSeq) {
+        seqList = j.favSeq.split(',').map(s => s.trim()).filter(Boolean).slice(0, 8);
+        renderSeq();
+      }
+      if (typeof j.pomoRun === 'number') updatePomoBadge(!!j.pomoRun, j.pomoRem || 0);
       updateDashMeta(j.pcLive, j.wt, j.dsBal);
     } else if (j.ev === 'dash') {
       if (typeof j.page === 'number') highlightPage(j.page);
       if (typeof j.memLen === 'number') $('memLen').textContent = j.memLen + ' B';
+      if (typeof j.pomoRun === 'number') updatePomoBadge(!!j.pomoRun, j.pomoRem || 0);
       if (typeof j.wifiOk === 'number') updateWifiIcon(!!j.wifiOk, j.rssi || -99);
       if (typeof j.vsys === 'number') {
         $('stVsys').textContent = j.vsys.toFixed(2) + 'V';
@@ -678,7 +768,80 @@ function onEv(line) {
   }
 }
 
-const PAGE_NAMES = ['表情页', '天气时钟页', 'AI额度页', '本机监控页', 'GPU集群页'];
+const PAGE_NAMES = ['表情页', '天气时钟页', 'AI额度页', '本机监控页', 'GPU集群页', '番茄钟页', '律动页'];
+const TRIM_LABELS = ['FL 左前腿', 'FR 右前腿', 'RL 左后腿', 'RR 右后腿', 'TAIL 尾巴'];
+let trimVals = [0, 0, 0, 0, 0];
+let seqList = ['stretch', 'wag_tail', 'shake', 'celebrate'];
+
+function renderTrimRows() {
+  const box = $('trimRows');
+  if (!box) return;
+  box.innerHTML = '';
+  TRIM_LABELS.forEach((lbl, i) => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:grid;grid-template-columns:1fr auto 46px auto;gap:6px;align-items:center;';
+    row.innerHTML = `<span style="font-size:12.5px;color:var(--text);">${lbl}</span>` +
+      `<button class="btn btn-soft btn-sm" style="width:42px;" onclick="adjTrim(${i},-2)">-2°</button>` +
+      `<span style="text-align:center;font-weight:700;font-size:12.5px;color:${trimVals[i]===0?'var(--muted)':'var(--cyan)'};">${trimVals[i]>0?'+':''}${trimVals[i]}°</span>` +
+      `<button class="btn btn-soft btn-sm" style="width:42px;" onclick="adjTrim(${i},2)">+2°</button>`;
+    box.appendChild(row);
+  });
+}
+function adjTrim(i, d) {
+  trimVals[i] = Math.max(-25, Math.min(25, trimVals[i] + d));
+  renderTrimRows();
+}
+function saveTrims(preview) {
+  send({ cmd: 'set_trim', trims: trimVals, test: preview ? 1 : 0 });
+  toast('已保存零点微调并回中预览');
+}
+function resetTrims() {
+  trimVals = [0, 0, 0, 0, 0];
+  renderTrimRows();
+  send({ cmd: 'set_trim', trims: trimVals, test: 1 });
+  toast('已归零所有舵机微调');
+}
+function savePlayOpts() {
+  send({
+    cmd: 'set_play_opts',
+    autoPet: $('optAutoPet').checked ? 1 : 0,
+    qStart: Number($('qStart').value) || 23,
+    qEnd: Number($('qEnd').value) || 8,
+    clap: $('optClap').checked ? 1 : 0,
+    sfx: $('optSfx').checked ? 1 : 0
+  });
+  toast('已保存互动与陪伴设置');
+}
+function playSfx(name) { send({ cmd: 'sfx', name }); }
+function pomo(act, min) {
+  send({ cmd: 'pomo', act, min });
+  toast(act === 'stop' ? '已停止番茄钟' : (act === 'pause' ? '已切换暂停/继续' : `启动 ${min} 分钟番茄钟`));
+}
+function updatePomoBadge(run, rem) {
+  const el = $('pomoStatus');
+  if (!el) return;
+  if (!run) { el.textContent = '待机'; return; }
+  const m = String(Math.floor(rem / 60)).padStart(2, '0');
+  const s = String(rem % 60).padStart(2, '0');
+  el.textContent = `运行中 ${m}:${s}`;
+}
+function renderSeq() {
+  const el = $('seqView');
+  if (el) el.textContent = seqList.length ? seqList.join(' → ') : '（空，点下方动作芯片添加）';
+}
+function addSeq(step) {
+  if (seqList.length >= 8) { toast('最多 8 步编舞'); return; }
+  seqList.push(step);
+  renderSeq();
+}
+function clearSeq() { seqList = []; renderSeq(); }
+function runSeq(save) {
+  if (!seqList.length) { toast('请先添加至少 1 个动作'); return; }
+  send({ cmd: 'seq', steps: seqList.join(','), save: save ? 1 : 0 });
+  toast(save ? '已保存为最爱编舞（喊「表演节目」即可）' : '开始表演编舞！');
+}
+renderTrimRows();
+renderSeq();
 function highlightPage(idx) {
   document.querySelectorAll('.pg-btn').forEach(b => {
     const active = Number(b.dataset.pg) === idx;

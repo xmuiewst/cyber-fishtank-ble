@@ -1,7 +1,7 @@
 {
-    "version":  "1.1.3-revd",
+    "version":  "1.2.0-revd",
     "url":  "https://xmuiewst.github.io/cyber-fishtank-ble/ota/Xiaobai_RevD_AI.bin",
-    "size":  2855344,
-    "published":  "2026-12-26T23:38:02+08:00",
-    "notes":  "50Hz余弦缓动平滑动作引擎(走路腿尾协同/双频大摇尾/真挥爪握手/坐下摇尾/庆祝微弹/无缝姿态衔接)"
+    "size":  2873152,
+    "published":  "2026-12-26T23:58:48+08:00",
+    "notes":  "舵机零点微调校准+220ms回中消隙 | 伸懒腰/转圈/扭屁股/趴下+自发陪伴(夜间免打扰) | 语音/蓝牙番茄钟 | 本地12频段听歌律动+双拍手唤醒 | 8步编舞器+萌狗音效"
 }
