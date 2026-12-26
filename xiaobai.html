@@ -194,7 +194,7 @@
         <div class="orb">🐶</div>
         <div>
           <h1>小白 RevD · 蓝牙控制</h1>
-          <div class="sub">ESP32-S3 单芯片版 · WebUI v1.1.2 · FW <span id="fwBadge">--</span></div>
+          <div class="sub">ESP32-S3 单芯片版 · WebUI v1.1.3 · FW <span id="fwBadge">--</span></div>
         </div>
       </div>
       <button id="btnConnect" class="btn-connect" onclick="toggleBle()">连接蓝牙</button>
@@ -246,6 +246,7 @@
           <input id="syncTopic" type="text" placeholder="xb_xxxxxxxx..." autocomplete="off">
           <button class="btn btn-primary btn-sm" style="width:auto;padding:0 14px;" onclick="saveSyncTopic()">保存并同步</button>
         </div>
+        <div id="syncRes" class="result-box"></div>
       </div>
     </div>
 
@@ -613,6 +614,12 @@ function onEv(line) {
         $('stVsys').className = 'v ' + (j.vsys >= 4.2 ? 'ok' : 'warn');
       }
       updateDashMeta(j.pcLive, j.wt, j.dsBal, j.g5, j.x5);
+    } else if (j.ev === 'sync') {
+      if (j.ok) {
+        showRes('syncRes', 'ok-box', `✅ 跨网同步成功 · AGY ${j.g5}%/${j.gw}% · CDX ${j.x5}%/${j.xw}%`);
+      } else {
+        showRes('syncRes', 'err-box', `❌ 同步失败 (HTTP ${j.http || 0})${j.msg ? '：' + j.msg : ''}`);
+      }
     } else if (j.ev === 'mem_done') {
       showRes('memRes', j.ok ? 'ok-box' : 'err-box', j.ok ? `✅ 记忆已保存 (${j.len} B)，OTA 升级自动保留` : '❌ 记忆保存失败');
     } else if (j.ev === 'mem_part') {
@@ -690,6 +697,7 @@ function updateDashMeta(pcLive, wt, dsBal, g5, x5) {
 }
 function saveSyncTopic() {
   const topic = $('syncTopic').value.trim();
+  showRes('syncRes', 'info-box', topic ? '正在拉取跨网额度与 GPU 监控...' : '已清空跨网同步频道');
   send({ cmd: 'set_sync', topic });
   toast(topic ? '已保存跨网同步频道，正在拉取...' : '已清空跨网同步频道');
 }

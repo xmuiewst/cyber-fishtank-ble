@@ -1,7 +1,7 @@
 {
-    "version":  "1.1.1-revd",
+    "version":  "1.1.2-revd",
     "url":  "https://xmuiewst.github.io/cyber-fishtank-ble/ota/Xiaobai_RevD_AI.bin",
-    "size":  2851120,
-    "published":  "2026-12-26T22:41:51+08:00",
-    "notes":  "恢复原版11张像素表情 + 修复环境声切页 + BLE实时双向同步 + 跨网纯数字额度/GPU同步 + 小淼淼私密记忆同步"
+    "size":  2852768,
+    "published":  "2026-12-26T23:12:54+08:00",
+    "notes":  "修复卡片圆角边框错位 + 纯HTTP零TLS内存跨网额度同步 + 蓝牙同步状态实时回显"
 }
