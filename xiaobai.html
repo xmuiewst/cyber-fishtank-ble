@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#050a12">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <title>小白 RevD · 蓝牙控制中心</title>
 <style>
   :root {
@@ -192,7 +194,7 @@
         <div class="orb">🐶</div>
         <div>
           <h1>小白 RevD · 蓝牙控制</h1>
-          <div class="sub">ESP32-S3 单芯片版 · 配网 / AI / OTA <span id="fwBadge">v1.1.0</span></div>
+          <div class="sub">ESP32-S3 单芯片版 · WebUI v1.1.1 · FW <span id="fwBadge">--</span></div>
         </div>
       </div>
       <button id="btnConnect" class="btn-connect" onclick="toggleBle()">连接蓝牙</button>
@@ -237,6 +239,16 @@
         <button class="btn btn-ok btn-sm" style="padding:8px 12px;" onclick="refreshDash()">🔄 刷新天气与余额</button>
         <div id="dashMeta" class="hint-note" style="margin:0;text-align:right;">等待连接蓝牙同步状态</div>
       </div>
+      <details class="adv-box" style="margin-top:8px;">
+        <summary>☁️ 跨网额度/监控同步频道（连手机热点也能看 AGY/CDX/GPU）</summary>
+        <div class="adv-body">
+          <div class="hint-note" style="margin:0 0 6px;">只同步纯数字额度/监控/GPU 状态，绝不包含个人记忆或密钥。</div>
+          <div class="row2" style="grid-template-columns:1fr auto;">
+            <input id="syncTopic" type="text" placeholder="xb_xxxxxxxx..." autocomplete="off">
+            <button class="btn btn-primary btn-sm" style="width:auto;padding:0 14px;" onclick="saveSyncTopic()">保存并同步</button>
+          </div>
+        </div>
+      </details>
     </div>
 
     <div class="card">
@@ -260,7 +272,7 @@
     </div>
 
     <div class="card">
-      <h2>经典高清表情预览 <span class="hint">老小白 11 张全套</span></h2>
+      <h2>经典像素表情预览 <span class="hint">原版老小白 11 张像素表情</span></h2>
       <div class="grid4" style="margin-bottom:6px;">
         <button class="btn btn-soft btn-sm" onclick="setFace(-1)">自动</button>
         <button class="btn btn-soft btn-sm" onclick="setFace(0)">睡觉</button>
@@ -412,6 +424,19 @@
       <label class="chk-line"><input id="optMambo" type="checkbox"> 校园网优先使用实验室曼波语音</label>
       <div style="height:10px;"></div>
       <button class="btn btn-ok" onclick="saveOpts()">保存设备选项</button>
+    </div>
+
+    <div class="card">
+      <h2>🧠 小淼淼记忆与人设 <span class="hint">私密存板载闪存 · OTA 不丢</span></h2>
+      <div class="hint-note" style="margin:0 0 8px;">当前板载记忆：<strong id="memLen" style="color:var(--green);">0 B</strong>（不会上传到公开仓库）</div>
+      <textarea id="memText" style="min-height:112px;" placeholder="可点「读取板载记忆」查看，或粘贴赛博鱼缸的记忆摘要后点「推送到小白」。"></textarea>
+      <div class="row3" style="margin-top:8px;">
+        <button class="btn btn-soft btn-sm" onclick="readMem()">📥 读取</button>
+        <button class="btn btn-primary btn-sm" onclick="pushMem()">💾 推送到小白</button>
+        <button class="btn btn-danger btn-sm" onclick="if(confirm('确定清空小白板载记忆？')) send({cmd:'mem_clear'})">🗑 清空</button>
+      </div>
+      <div id="memRes" class="result-box"></div>
+      <div class="hint-note">与电脑连同一 Wi-Fi 时，电脑端 <code>monitor.py</code> 会每 30 秒自动把赛博鱼缸的 <code>profile.json</code> + <code>memory.json</code> + 纪念日无感同步给小白。</div>
     </div>
   </section>
 
@@ -576,7 +601,22 @@ function onEv(line) {
       switchWifiMode(j.wMode === 2 ? 1 : 0);
       if (j.otaUrl && !$('otaUrl').value) $('otaUrl').value = '';
       if (typeof j.page === 'number') highlightPage(j.page);
+      if (typeof j.memLen === 'number') $('memLen').textContent = j.memLen + ' B';
+      if (typeof j.syncTopic === 'string') $('syncTopic').value = j.syncTopic;
       updateDashMeta(j.pcLive, j.wt, j.dsBal);
+    } else if (j.ev === 'dash') {
+      if (typeof j.page === 'number') highlightPage(j.page);
+      if (typeof j.memLen === 'number') $('memLen').textContent = j.memLen + ' B';
+      if (typeof j.wifiOk === 'number') updateWifiIcon(!!j.wifiOk, j.rssi || -99);
+      if (typeof j.vsys === 'number') {
+        $('stVsys').textContent = j.vsys.toFixed(2) + 'V';
+        $('stVsys').className = 'v ' + (j.vsys >= 4.2 ? 'ok' : 'warn');
+      }
+      updateDashMeta(j.pcLive, j.wt, j.dsBal, j.g5, j.x5);
+    } else if (j.ev === 'mem_done') {
+      showRes('memRes', j.ok ? 'ok-box' : 'err-box', j.ok ? `✅ 记忆已保存 (${j.len} B)，OTA 升级自动保留` : '❌ 记忆保存失败');
+    } else if (j.ev === 'mem_part') {
+      handleMemPart(j);
     } else if (j.ev === 'page') {
       if (typeof j.page === 'number') highlightPage(j.page);
     } else if (j.ev === 'scan') {
@@ -639,12 +679,19 @@ function highlightPage(idx) {
     b.classList.toggle('btn-soft', !active);
   });
 }
-function updateDashMeta(pcLive, wt, dsBal) {
+function updateDashMeta(pcLive, wt, dsBal, g5, x5) {
   const parts = [];
-  parts.push(pcLive ? 'PC同步:在线' : 'PC同步:离线');
-  if (typeof wt === 'number' && wt > -90) parts.push(`厦门 ${wt}°C`);
-  if (dsBal && dsBal !== '--') parts.push(`DS ¥${dsBal}`);
+  parts.push(pcLive ? '同步:在线' : '同步:离线');
+  if (typeof wt === 'number' && wt > -90) parts.push(`厦门${wt}°C`);
+  if (typeof g5 === 'number' && g5 >= 0) parts.push(`AGY ${g5}%`);
+  if (typeof x5 === 'number' && x5 >= 0) parts.push(`CDX ${x5}%`);
+  if (dsBal && dsBal !== '--') parts.push(`¥${dsBal}`);
   $('dashMeta').textContent = parts.join(' · ');
+}
+function saveSyncTopic() {
+  const topic = $('syncTopic').value.trim();
+  send({ cmd: 'set_sync', topic });
+  toast(topic ? '已保存跨网同步频道，正在拉取...' : '已清空跨网同步频道');
 }
 function setPage(idx) {
   highlightPage(idx);
@@ -701,6 +748,49 @@ function saveApi() {
   showRes('apiRes', 'ok-box', '已保存 API 配置到小白板载 NVS');
 }
 function testApi() { showRes('apiRes', 'info-box', '正在让小白测试 API 连通性...'); send({ cmd: 'test_api' }); }
+let memRxParts = [];
+function readMem() {
+  memRxParts = [];
+  showRes('memRes', 'info-box', '正在读取小白板载记忆...');
+  send({ cmd: 'mem_get' });
+}
+function handleMemPart(j) {
+  if (!j.n) {
+    $('memText').value = '';
+    showRes('memRes', 'info-box', '板载记忆当前为空');
+    return;
+  }
+  memRxParts[j.i] = j.d || '';
+  let got = 0;
+  for (let i = 0; i < j.n; i++) if (typeof memRxParts[i] === 'string') got++;
+  if (got >= j.n) {
+    try {
+      const bin = atob(memRxParts.join(''));
+      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      $('memText').value = dec.decode(bytes);
+      showRes('memRes', 'ok-box', `✅ 已读取 (${bytes.length} B)`);
+    } catch (e) {
+      showRes('memRes', 'err-box', '❌ 解码失败: ' + e.message);
+    }
+    memRxParts = [];
+  }
+}
+async function pushMem() {
+  if (!ctrlChar) { toast('请先连接蓝牙'); return; }
+  const txt = $('memText').value.trim();
+  if (!txt) { toast('请先填写或粘贴记忆文本'); return; }
+  const bytes = enc.encode(txt);
+  if (bytes.length > 4096) { showRes('memRes', 'err-box', `❌ 超过 4096 字节上限（当前 ${bytes.length} B）`); return; }
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  const b64 = btoa(bin);
+  showRes('memRes', 'info-box', `正在推送记忆 (${bytes.length} B)...`);
+  await send({ cmd: 'mem_begin' });
+  for (let i = 0; i < b64.length; i += 140) {
+    await send({ cmd: 'mem_chunk', data: b64.slice(i, i + 140) });
+  }
+  await send({ cmd: 'mem_end' });
+}
 function saveOpts() {
   send({ cmd: 'set_opts', sleepMin: Number($('sleepMin').value), rot: Number($('lcdRot').value), listen: $('optListen').checked ? 1 : 0, mambo: $('optMambo').checked ? 1 : 0 });
   toast('已保存设备选项');
