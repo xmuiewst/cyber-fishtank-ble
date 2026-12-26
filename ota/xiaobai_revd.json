@@ -1,7 +1,7 @@
 {
-    "version":  "1.3.0-revd",
+    "version":  "1.3.1-revd",
     "url":  "https://xmuiewst.github.io/cyber-fishtank-ble/ota/Xiaobai_RevD_AI.bin",
-    "size":  2885632,
-    "published":  "2026-12-27T01:10:03+08:00",
-    "notes":  "灵魂狗味动作包(歪头杀/抖毛喷嚏/刨地踩奶/挠痒空蹬/砰!装死偷瞄/有机不规则节奏) | 拍手算术2~4下 | 突发巨响吓一跳与摸头安慰 | SW4双用(急停/复位/摸头/番茄钟双击+5m/长按上一页)"
+    "size":  2888512,
+    "published":  "2026-12-27T01:42:44+08:00",
+    "notes":  "16x过采样4位小数实测电压(天气页+蓝牙顶栏) | 新增Page 7实时电压示波器(20Hz波形+MAX/MIN/VPP+舵机A/B轨与OCB状态，SW4清极值)"
 }

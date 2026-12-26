@@ -194,7 +194,7 @@
         <div class="orb">🐶</div>
         <div>
           <h1>小白 RevD · 蓝牙控制</h1>
-          <div class="sub">ESP32-S3 单芯片版 · WebUI v1.3.0 · FW <span id="fwBadge">--</span></div>
+          <div class="sub">ESP32-S3 单芯片版 · WebUI v1.3.1 · FW <span id="fwBadge">--</span></div>
         </div>
       </div>
       <button id="btnConnect" class="btn-connect" onclick="toggleBle()">连接蓝牙</button>
@@ -226,16 +226,17 @@
   <section id="tab-ctl" class="panel active">
     <div class="card">
       <h2>📺 屏幕看板切换 <span class="hint">SW1 短按也可循环翻页</span></h2>
-      <div class="row3" style="margin-bottom:7px;">
+      <div class="grid4" style="margin-bottom:7px;">
         <button class="btn btn-soft btn-sm pg-btn" data-pg="0" onclick="setPage(0)">🐶 表情</button>
-        <button class="btn btn-soft btn-sm pg-btn" data-pg="1" onclick="setPage(1)">🌤 天气时钟</button>
-        <button class="btn btn-soft btn-sm pg-btn" data-pg="2" onclick="setPage(2)">📊 AI额度</button>
+        <button class="btn btn-soft btn-sm pg-btn" data-pg="1" onclick="setPage(1)">🌤 天气</button>
+        <button class="btn btn-soft btn-sm pg-btn" data-pg="2" onclick="setPage(2)">📊 额度</button>
+        <button class="btn btn-soft btn-sm pg-btn" data-pg="3" onclick="setPage(3)">💻 本机</button>
       </div>
       <div class="grid4" style="margin-bottom:8px;">
-        <button class="btn btn-soft btn-sm pg-btn" data-pg="3" onclick="setPage(3)">💻 本机</button>
         <button class="btn btn-soft btn-sm pg-btn" data-pg="4" onclick="setPage(4)">🖥️ GPU</button>
         <button class="btn btn-soft btn-sm pg-btn" data-pg="5" onclick="setPage(5)">🍅 番茄钟</button>
         <button class="btn btn-soft btn-sm pg-btn" data-pg="6" onclick="setPage(6)">🎵 律动</button>
+        <button class="btn btn-soft btn-sm pg-btn" data-pg="7" onclick="setPage(7)">⚡ 电压</button>
       </div>
       <div class="row2" style="grid-template-columns:auto 1fr;align-items:center;">
         <button class="btn btn-ok btn-sm" style="padding:8px 12px;" onclick="refreshDash()">🔄 刷新天气与余额</button>
@@ -516,7 +517,7 @@
       <label class="chk-line"><input id="optClap" type="checkbox" checked> 启用拍手算术（连拍 2~4 下，拍几下汪几声）</label>
       <label class="chk-line"><input id="optStartle" type="checkbox" checked> 启用被吓一跳反应（突发巨响缩身委屈，按 SW4 摸摸安抚）</label>
       <label class="chk-line"><input id="optSfx" type="checkbox" checked> 动作配萌狗音效（汪汪/呼噜/亲亲/喷嚏）</label>
-      <div class="hint-note" style="margin:6px 0 0;"><strong>SW4 按键双用：</strong>运动中瞬时急停 · 过流时一键复位 · 装死时轻按复活 · 空闲短按摸头挠痒空蹬 · 番茄钟页短按启停/双击 +5 分 · 空闲长按回上一页。</div>
+      <div class="hint-note" style="margin:6px 0 0;"><strong>SW4 按键双用：</strong>运动中瞬时急停 · 过流时一键复位 · 装死时轻按复活 · 空闲短按摸头挠痒空蹬 · 番茄钟页短按启停/双击 +5 分 · 电压页短按清极值 · 空闲长按回上一页。</div>
       <div style="height:10px;"></div>
       <button class="btn btn-ok" onclick="savePlayOpts()">保存互动选项</button>
     </div>
@@ -677,7 +678,7 @@ function onEv(line) {
       $('stWifi').textContent = j.wifiOk ? (j.ip || 'OK') : (j.wState === 1 ? '连接中' : '未连接');
       $('stWifi').className = 'v ' + (j.wifiOk ? 'ok' : (j.wState === 1 ? 'warn' : 'bad'));
       updateWifiIcon(!!j.wifiOk, j.rssi || -99);
-      $('stVsys').textContent = (j.vsys || 0).toFixed(2) + 'V' + (j.ocb ? '!' : '');
+      $('stVsys').textContent = (j.vsys || 0).toFixed(4) + 'V' + (j.ocb ? '!' : '');
       $('stVsys').className = 'v ' + (j.ocb ? 'bad' : (j.vsys >= 4.2 ? 'ok' : 'warn'));
       $('stApi').textContent = j.hasKey ? '已配置' : '未设置';
       $('stApi').className = 'v ' + (j.hasKey ? 'ok' : 'warn');
@@ -719,7 +720,7 @@ function onEv(line) {
       if (typeof j.pomoRun === 'number') updatePomoBadge(!!j.pomoRun, j.pomoRem || 0);
       if (typeof j.wifiOk === 'number') updateWifiIcon(!!j.wifiOk, j.rssi || -99);
       if (typeof j.vsys === 'number') {
-        $('stVsys').textContent = j.vsys.toFixed(2) + 'V';
+        $('stVsys').textContent = j.vsys.toFixed(4) + 'V';
         $('stVsys').className = 'v ' + (j.vsys >= 4.2 ? 'ok' : 'warn');
       }
       updateDashMeta(j.pcLive, j.wt, j.dsBal, j.g5, j.x5);
@@ -787,7 +788,7 @@ function onEv(line) {
   }
 }
 
-const PAGE_NAMES = ['表情页', '天气时钟页', 'AI额度页', '本机监控页', 'GPU集群页', '番茄钟页', '律动页'];
+const PAGE_NAMES = ['表情页', '天气时钟页', 'AI额度页', '本机监控页', 'GPU集群页', '番茄钟页', '律动页', '电源示波器页'];
 const TRIM_LABELS = ['FL 左前腿', 'FR 右前腿', 'RL 左后腿', 'RR 右后腿', 'TAIL 尾巴'];
 let trimVals = [0, 0, 0, 0, 0];
 let seqList = ['stretch', 'wag_tail', 'shake', 'celebrate'];
