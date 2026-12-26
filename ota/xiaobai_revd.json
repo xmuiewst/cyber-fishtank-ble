@@ -1,7 +1,7 @@
 {
-    "version":  "1.1.2-revd",
+    "version":  "1.1.3-revd",
     "url":  "https://xmuiewst.github.io/cyber-fishtank-ble/ota/Xiaobai_RevD_AI.bin",
-    "size":  2852768,
-    "published":  "2026-12-26T23:12:54+08:00",
-    "notes":  "修复卡片圆角边框错位 + 纯HTTP零TLS内存跨网额度同步 + 蓝牙同步状态实时回显"
+    "size":  2855344,
+    "published":  "2026-12-26T23:38:02+08:00",
+    "notes":  "50Hz余弦缓动平滑动作引擎(走路腿尾协同/双频大摇尾/真挥爪握手/坐下摇尾/庆祝微弹/无缝姿态衔接)"
 }
