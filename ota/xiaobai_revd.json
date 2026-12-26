@@ -1,7 +1,7 @@
 {
-    "version":  "1.2.1-revd",
+    "version":  "1.2.2-revd",
     "url":  "https://xmuiewst.github.io/cyber-fishtank-ble/ota/Xiaobai_RevD_AI.bin",
-    "size":  2874176,
-    "published":  "2026-12-27T00:32:20+08:00",
-    "notes":  "修复左右转圈(复刻43°对角四拍棘轮步态) | 大幅提升汪汪/哼唧/呼噜/亲亲萌狗音效音量与清晰度"
+    "size":  2874336,
+    "published":  "2026-12-27T00:52:29+08:00",
+    "notes":  "修正左右转圈方向 | 升级8拍双极差速转向步态(48.6°大摆幅+到位平台+4轮8次发力，显著加大转向角度)"
 }
