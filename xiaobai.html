@@ -575,7 +575,15 @@ function onEv(line) {
     } else if (j.ev === 'netcheck') {
       showRes('wifiRes', j.ok ? 'ok-box' : 'err-box', j.ok ? '✅ 外网畅通' : '⚠️ ' + j.msg);
     } else if (j.ev === 'api_test') {
-      showRes('apiRes', j.ok ? 'ok-box' : 'err-box', j.ok ? `✅ 连通正常 (${j.ms} ms)：${j.reply}` : `❌ 测试失败 (HTTP ${j.status})`);
+      if (j.ok) {
+        const parts = [`✅ 连通正常 (${j.ms} ms)`];
+        if (j.bal) parts.push(`余额 ${j.bal}`);
+        if (j.model) parts.push(`模型 ${j.model}`);
+        if (j.reply) parts.push(`回复：${j.reply}`);
+        showRes('apiRes', 'ok-box', parts.join(' · '));
+      } else {
+        showRes('apiRes', 'err-box', `❌ 测试失败 (HTTP ${j.status || 0})${j.msg ? '：' + j.msg : ''}`);
+      }
     } else if (j.ev === 'chat') {
       appendChat('pet', j.ok ? j.reply : '（回答失败，请检查网络或 API）');
     } else if (j.ev === 'ota_info') {

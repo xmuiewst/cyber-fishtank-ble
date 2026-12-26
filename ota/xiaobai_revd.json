@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1-revd",
+  "version": "1.0.2-revd",
   "url": "https://xmuiewst.github.io/cyber-fishtank-ble/ota/Xiaobai_RevD_AI.bin",
-  "size": 2865024,
-  "notes": "老小白高清11张表情 + 校园网PEAP双阶段容错 + 异步蓝牙配网 + 云端一键OTA"
+  "size": 2862464,
+  "notes": "修复DeepSeek API(释放Blinker堆/esp_crt_bundle/HTTP校时/余额与报错回显) + deepseek-chat兼容 + 原生USB串口"
 }
