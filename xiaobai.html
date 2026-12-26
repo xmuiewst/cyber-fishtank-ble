@@ -194,7 +194,7 @@
         <div class="orb">🐶</div>
         <div>
           <h1>小白 RevD · 蓝牙控制</h1>
-          <div class="sub">ESP32-S3 单芯片版 · WebUI v1.2.0 · FW <span id="fwBadge">--</span></div>
+          <div class="sub">ESP32-S3 单芯片版 · WebUI v1.3.0 · FW <span id="fwBadge">--</span></div>
         </div>
       </div>
       <button id="btnConnect" class="btn-connect" onclick="toggleBle()">连接蓝牙</button>
@@ -266,16 +266,27 @@
         <button class="btn btn-soft btn-sm" onclick="act('turn_right')">↻ 右转圈</button>
         <button class="btn btn-soft btn-sm" onclick="act('wiggle')">🍑 扭屁股</button>
         <button class="btn btn-soft btn-sm" onclick="act('lie_down')">🛌 趴下</button>
+        <button class="btn btn-soft btn-sm" onclick="act('head_tilt')">🐕 歪头杀</button>
+        <button class="btn btn-soft btn-sm" onclick="act('shake_off')">💦 抖毛喷嚏</button>
+        <button class="btn btn-soft btn-sm" onclick="act('pawing')">🐾 刨地踩奶</button>
+        <button class="btn btn-soft btn-sm" onclick="act('scratch')">🦵 挠痒空蹬</button>
+        <button class="btn btn-soft btn-sm" onclick="act('play_dead')">🔫 砰!装死</button>
+        <button class="btn btn-soft btn-sm" onclick="act('startle')">😱 吓一跳</button>
         <button class="btn btn-ok btn-sm" onclick="act('celebrate')">🥳 庆祝满足</button>
         <button class="btn btn-magenta btn-sm" onclick="act('song')">🎵 朋友的酒</button>
         <button class="btn btn-danger btn-sm" onclick="act('stop')">🛑 急停</button>
         <button class="btn btn-soft btn-sm" onclick="act('clearfault')">♻️ 清过流</button>
       </div>
-      <div class="grid4" style="margin-bottom:7px;">
+      <div class="grid4" style="margin-bottom:6px;">
         <button class="btn btn-soft btn-sm" onclick="playSfx('bark')">🐶 汪汪</button>
         <button class="btn btn-soft btn-sm" onclick="playSfx('whimper')">🥺 哼唧</button>
         <button class="btn btn-soft btn-sm" onclick="playSfx('purr')">😴 呼噜</button>
         <button class="btn btn-soft btn-sm" onclick="playSfx('kiss')">😘 亲亲</button>
+      </div>
+      <div class="row3" style="margin-bottom:7px;">
+        <button class="btn btn-soft btn-sm" onclick="playSfx('sneeze')">🤧 喷嚏</button>
+        <button class="btn btn-soft btn-sm" onclick="playSfx('bang')">💥 砰!</button>
+        <button class="btn btn-soft btn-sm" onclick="playSfx('startle')">😱 惊叫</button>
       </div>
       <div class="row2">
         <button class="btn btn-soft btn-sm" onclick="send({cmd:'wake'})">☀️ 亮屏</button>
@@ -302,6 +313,11 @@
       <div id="seqView" class="hint-note" style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(4,10,19,.8);border:1px solid var(--border-soft);color:var(--cyan);">stretch → wag_tail → shake → celebrate</div>
       <div class="preset-bar" style="margin-bottom:8px;">
         <button class="pill" onclick="addSeq('stretch')">+伸懒腰</button>
+        <button class="pill" onclick="addSeq('head_tilt')">+歪头</button>
+        <button class="pill" onclick="addSeq('shake_off')">+抖毛</button>
+        <button class="pill" onclick="addSeq('pawing')">+刨地</button>
+        <button class="pill" onclick="addSeq('scratch')">+空蹬</button>
+        <button class="pill" onclick="addSeq('play_dead')">+装死</button>
         <button class="pill" onclick="addSeq('wag_tail')">+摇尾</button>
         <button class="pill" onclick="addSeq('turn_left')">+左转</button>
         <button class="pill" onclick="addSeq('turn_right')">+右转</button>
@@ -497,8 +513,10 @@
           <input id="qEnd" type="number" min="0" max="23" value="8">
         </div>
       </div>
-      <label class="chk-line"><input id="optClap" type="checkbox" checked> 启用双拍手召唤（清脆拍两下手唤醒摇尾）</label>
-      <label class="chk-line"><input id="optSfx" type="checkbox" checked> 动作配萌狗音效（汪汪/呼噜/亲亲）</label>
+      <label class="chk-line"><input id="optClap" type="checkbox" checked> 启用拍手算术（连拍 2~4 下，拍几下汪几声）</label>
+      <label class="chk-line"><input id="optStartle" type="checkbox" checked> 启用被吓一跳反应（突发巨响缩身委屈，按 SW4 摸摸安抚）</label>
+      <label class="chk-line"><input id="optSfx" type="checkbox" checked> 动作配萌狗音效（汪汪/呼噜/亲亲/喷嚏）</label>
+      <div class="hint-note" style="margin:6px 0 0;"><strong>SW4 按键双用：</strong>运动中瞬时急停 · 过流时一键复位 · 装死时轻按复活 · 空闲短按摸头挠痒空蹬 · 番茄钟页短按启停/双击 +5 分 · 空闲长按回上一页。</div>
       <div style="height:10px;"></div>
       <button class="btn btn-ok" onclick="savePlayOpts()">保存互动选项</button>
     </div>
@@ -688,6 +706,7 @@ function onEv(line) {
       if (typeof j.qEnd === 'number') $('qEnd').value = j.qEnd;
       if (typeof j.clap === 'number') $('optClap').checked = !!j.clap;
       if (typeof j.sfx === 'number') $('optSfx').checked = !!j.sfx;
+      if (typeof j.startle === 'number') $('optStartle').checked = !!j.startle;
       if (typeof j.favSeq === 'string' && j.favSeq) {
         seqList = j.favSeq.split(',').map(s => s.trim()).filter(Boolean).slice(0, 8);
         renderSeq();
@@ -808,7 +827,8 @@ function savePlayOpts() {
     qStart: Number($('qStart').value) || 23,
     qEnd: Number($('qEnd').value) || 8,
     clap: $('optClap').checked ? 1 : 0,
-    sfx: $('optSfx').checked ? 1 : 0
+    sfx: $('optSfx').checked ? 1 : 0,
+    startle: $('optStartle').checked ? 1 : 0
   });
   toast('已保存互动与陪伴设置');
 }
