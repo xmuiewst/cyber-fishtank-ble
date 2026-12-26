@@ -192,7 +192,7 @@
         <div class="orb">🐶</div>
         <div>
           <h1>小白 RevD · 蓝牙控制</h1>
-          <div class="sub">ESP32-S3 单芯片版 · 配网 / AI / OTA <span id="fwBadge">v1.0.1</span></div>
+          <div class="sub">ESP32-S3 单芯片版 · 配网 / AI / OTA <span id="fwBadge">v1.1.0</span></div>
         </div>
       </div>
       <button id="btnConnect" class="btn-connect" onclick="toggleBle()">连接蓝牙</button>
@@ -222,6 +222,23 @@
 
   <!-- TAB 1: REMOTE & FACES & CHAT -->
   <section id="tab-ctl" class="panel active">
+    <div class="card">
+      <h2>📺 屏幕看板切换 <span class="hint">SW1 短按也可循环翻页</span></h2>
+      <div class="row3" style="margin-bottom:7px;">
+        <button class="btn btn-soft btn-sm pg-btn" data-pg="0" onclick="setPage(0)">🐶 表情</button>
+        <button class="btn btn-soft btn-sm pg-btn" data-pg="1" onclick="setPage(1)">🌤 天气时钟</button>
+        <button class="btn btn-soft btn-sm pg-btn" data-pg="2" onclick="setPage(2)">📊 AI额度</button>
+      </div>
+      <div class="row2" style="margin-bottom:8px;">
+        <button class="btn btn-soft btn-sm pg-btn" data-pg="3" onclick="setPage(3)">💻 本机监控</button>
+        <button class="btn btn-soft btn-sm pg-btn" data-pg="4" onclick="setPage(4)">🖥️ GPU集群</button>
+      </div>
+      <div class="row2" style="grid-template-columns:auto 1fr;align-items:center;">
+        <button class="btn btn-ok btn-sm" style="padding:8px 12px;" onclick="refreshDash()">🔄 刷新天气与余额</button>
+        <div id="dashMeta" class="hint-note" style="margin:0;text-align:right;">等待连接蓝牙同步状态</div>
+      </div>
+    </div>
+
     <div class="card">
       <h2>动作遥控 <span class="hint">直驱 5 路舵机 · 空闲自动断电</span></h2>
       <div class="row3" style="margin-bottom:7px;">
@@ -558,6 +575,10 @@ function onEv(line) {
       $('optMambo').checked = !!j.mambo;
       switchWifiMode(j.wMode === 2 ? 1 : 0);
       if (j.otaUrl && !$('otaUrl').value) $('otaUrl').value = '';
+      if (typeof j.page === 'number') highlightPage(j.page);
+      updateDashMeta(j.pcLive, j.wt, j.dsBal);
+    } else if (j.ev === 'page') {
+      if (typeof j.page === 'number') highlightPage(j.page);
     } else if (j.ev === 'scan') {
       const box = $('apList'); box.style.display = 'flex'; box.innerHTML = '';
       (j.aps || []).forEach(ap => {
@@ -610,6 +631,30 @@ function onEv(line) {
   }
 }
 
+const PAGE_NAMES = ['表情页', '天气时钟页', 'AI额度页', '本机监控页', 'GPU集群页'];
+function highlightPage(idx) {
+  document.querySelectorAll('.pg-btn').forEach(b => {
+    const active = Number(b.dataset.pg) === idx;
+    b.classList.toggle('btn-primary', active);
+    b.classList.toggle('btn-soft', !active);
+  });
+}
+function updateDashMeta(pcLive, wt, dsBal) {
+  const parts = [];
+  parts.push(pcLive ? 'PC同步:在线' : 'PC同步:离线');
+  if (typeof wt === 'number' && wt > -90) parts.push(`厦门 ${wt}°C`);
+  if (dsBal && dsBal !== '--') parts.push(`DS ¥${dsBal}`);
+  $('dashMeta').textContent = parts.join(' · ');
+}
+function setPage(idx) {
+  highlightPage(idx);
+  send({ cmd: 'page', idx });
+  toast('切到 ' + (PAGE_NAMES[idx] || ('页面 #' + idx)));
+}
+function refreshDash() {
+  send({ cmd: 'refresh_dash' });
+  toast('已通知小白立即刷新天气与余额');
+}
 function act(name) { send({ cmd: 'motion', name }); }
 function setFace(idx) { send({ cmd: 'face', idx }); toast(idx < 0 ? '恢复自动表情' : `预览表情 #${idx}`); }
 function appendChat(cls, text) {
