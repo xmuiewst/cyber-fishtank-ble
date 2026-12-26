@@ -170,9 +170,9 @@
   .prog-bar { height: 11px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; border: 1px solid rgba(0,240,255,.3); margin-top: 9px; }
   .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--green)); transition: width .18s; }
   .hint-note { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin-top: 8px; }
-  details.adv-box { margin-top: 10px; border: 1px solid var(--border-soft); border-radius: 12px; background: rgba(6,14,26,.6); overflow: hidden; }
-  details.adv-box summary { padding: 9px 12px; font-size: 12px; color: var(--sky); cursor: pointer; }
-  details.adv-box .adv-body { padding: 0 12px 12px; }
+  details.cfg-fold { margin-top: 10px; border: 1px solid var(--border-soft); border-radius: 12px; background: rgba(6,14,26,.6); overflow: hidden; }
+  details.cfg-fold summary { padding: 9px 12px; font-size: 12px; color: var(--sky); cursor: pointer; }
+  details.cfg-fold .cfg-fold-body { padding: 0 12px 12px; }
   details.log-box { margin-top: 10px; background: var(--card); border: 1px solid var(--border-soft); border-radius: 14px; overflow: hidden; }
   details.log-box summary { padding: 10px 14px; font-size: 12px; color: var(--muted); cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
   #logOut { margin: 0; padding: 10px 12px; max-height: 170px; overflow-y: auto; font-family: ui-monospace, Menlo, monospace; font-size: 11px; line-height: 1.45; color: #9be8ff; background: #03070d; border-top: 1px solid var(--border-soft); white-space: pre-wrap; word-break: break-all; }
@@ -194,7 +194,7 @@
         <div class="orb">🐶</div>
         <div>
           <h1>小白 RevD · 蓝牙控制</h1>
-          <div class="sub">ESP32-S3 单芯片版 · WebUI v1.1.1 · FW <span id="fwBadge">--</span></div>
+          <div class="sub">ESP32-S3 单芯片版 · WebUI v1.1.2 · FW <span id="fwBadge">--</span></div>
         </div>
       </div>
       <button id="btnConnect" class="btn-connect" onclick="toggleBle()">连接蓝牙</button>
@@ -239,16 +239,14 @@
         <button class="btn btn-ok btn-sm" style="padding:8px 12px;" onclick="refreshDash()">🔄 刷新天气与余额</button>
         <div id="dashMeta" class="hint-note" style="margin:0;text-align:right;">等待连接蓝牙同步状态</div>
       </div>
-      <details class="adv-box" style="margin-top:8px;">
-        <summary>☁️ 跨网额度/监控同步频道（连手机热点也能看 AGY/CDX/GPU）</summary>
-        <div class="adv-body">
-          <div class="hint-note" style="margin:0 0 6px;">只同步纯数字额度/监控/GPU 状态，绝不包含个人记忆或密钥。</div>
-          <div class="row2" style="grid-template-columns:1fr auto;">
-            <input id="syncTopic" type="text" placeholder="xb_xxxxxxxx..." autocomplete="off">
-            <button class="btn btn-primary btn-sm" style="width:auto;padding:0 14px;" onclick="saveSyncTopic()">保存并同步</button>
-          </div>
+      <div style="margin-top:10px;padding:10px 11px;border-radius:12px;background:rgba(6,14,26,.65);border:1px solid var(--border-soft);">
+        <div style="font-size:12px;color:var(--sky);font-weight:600;margin-bottom:4px;">☁️ 跨网额度/监控同步频道</div>
+        <div class="hint-note" style="margin:0 0 7px;">校园网隔离/手机热点时填写一次，永久保存板载 NVS（仅同步纯数字额度与 GPU 监控，绝不含个人记忆或密钥）。</div>
+        <div class="row2" style="grid-template-columns:1fr auto;">
+          <input id="syncTopic" type="text" placeholder="xb_xxxxxxxx..." autocomplete="off">
+          <button class="btn btn-primary btn-sm" style="width:auto;padding:0 14px;" onclick="saveSyncTopic()">保存并同步</button>
         </div>
-      </details>
+      </div>
     </div>
 
     <div class="card">
@@ -339,9 +337,9 @@
           <input id="cPass" type="password" placeholder="不会回传明文" autocomplete="off">
           <button class="pwd-eye" type="button" onclick="toggleEye('cPass',this)">👁</button>
         </div>
-        <details class="adv-box">
+        <details class="cfg-fold">
           <summary>⚙️ 高级证书设置（可选 · 自动兼容降级）</summary>
-          <div class="adv-body">
+          <div class="cfg-fold-body">
             <label class="fl">外层身份 Outer Identity（留空默认同学号）</label>
             <input id="cOuter" type="text" autocomplete="off">
             <label class="fl">认证服务器域名（如 radius.xmu.edu.cn，留空兼容）</label>
@@ -429,10 +427,12 @@
     <div class="card">
       <h2>🧠 小淼淼记忆与人设 <span class="hint">私密存板载闪存 · OTA 不丢</span></h2>
       <div class="hint-note" style="margin:0 0 8px;">当前板载记忆：<strong id="memLen" style="color:var(--green);">0 B</strong>（不会上传到公开仓库）</div>
-      <textarea id="memText" style="min-height:112px;" placeholder="可点「读取板载记忆」查看，或粘贴赛博鱼缸的记忆摘要后点「推送到小白」。"></textarea>
-      <div class="row3" style="margin-top:8px;">
+      <textarea id="memText" style="min-height:112px;" placeholder="可点「读取」查看，或点「导入 .txt」选择 local_memory_export.txt，再点「推送到小白」。"></textarea>
+      <input id="memFileInput" type="file" accept=".txt,text/plain" style="display:none;" onchange="importMemFile(this)">
+      <div class="grid4" style="margin-top:8px;">
         <button class="btn btn-soft btn-sm" onclick="readMem()">📥 读取</button>
-        <button class="btn btn-primary btn-sm" onclick="pushMem()">💾 推送到小白</button>
+        <button class="btn btn-soft btn-sm" onclick="$('memFileInput').click()">📂 导入</button>
+        <button class="btn btn-primary btn-sm" onclick="pushMem()">💾 推送</button>
         <button class="btn btn-danger btn-sm" onclick="if(confirm('确定清空小白板载记忆？')) send({cmd:'mem_clear'})">🗑 清空</button>
       </div>
       <div id="memRes" class="result-box"></div>
@@ -749,6 +749,18 @@ function saveApi() {
 }
 function testApi() { showRes('apiRes', 'info-box', '正在让小白测试 API 连通性...'); send({ cmd: 'test_api' }); }
 let memRxParts = [];
+function importMemFile(inp) {
+  const f = inp.files && inp.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    $('memText').value = String(r.result || '').trim();
+    const n = enc.encode($('memText').value).length;
+    showRes('memRes', n <= 4096 ? 'info-box' : 'err-box', `已载入 ${f.name} (${n} B)${n <= 4096 ? '，点击「💾 推送」写入小白' : '，超过 4096 B 上限'}`);
+  };
+  r.readAsText(f, 'utf-8');
+  inp.value = '';
+}
 function readMem() {
   memRxParts = [];
   showRes('memRes', 'info-box', '正在读取小白板载记忆...');
